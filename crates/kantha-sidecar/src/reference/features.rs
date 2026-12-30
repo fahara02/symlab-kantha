@@ -9,8 +9,9 @@
 //! 5. A cosine transform of the 20 log powers: cepstral coefficients 1 to 12 (coefficient 0, the
 //!    loudness, is left out so a louder speaker is the same speaker).
 //!
-//! Each frame also keeps its pitch (`pitch.rs`) and the log of its energy before pre-emphasis, for voice detection: a voice
-//! whose power lies low in frequency must not look quieter than it is.
+//! Each frame also keeps its pitch (`pitch.rs`) and the log of its energy before pre-emphasis,
+//! for voice detection: a voice whose power lies low in frequency must not look quieter than
+//! it is.
 
 use crate::reference::pitch::pitch_log_q8;
 use crate::reference::trig::{cosine_table, sine_table};

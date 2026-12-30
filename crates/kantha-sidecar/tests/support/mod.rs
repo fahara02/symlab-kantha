@@ -200,7 +200,7 @@ pub fn dialogue(lines: &[Line], seed: u64) -> (Vec<i16>, Vec<Segment>) {
     (pcm, reference)
 }
 
-/// A two-speaker interview of about 30 seconds: some turns with a pause between, some that
+/// A two-speaker interview of about 28 seconds: some turns with a pause between, some that
 /// follow at once.
 pub fn interview() -> Vec<Line> {
     let plan = [
@@ -218,7 +218,7 @@ pub fn interview() -> Vec<Line> {
     lines(&plan)
 }
 
-/// A three-speaker meeting of about 30 seconds.
+/// A three-speaker meeting of about 27 seconds.
 pub fn meeting() -> Vec<Line> {
     let plan = [
         (0, 2.5, 0.4),

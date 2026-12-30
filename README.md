@@ -1,0 +1,95 @@
+# Symlab Kantha
+
+Who spoke when, with every turn accounted for. Kantha (কণ্ঠ): the voice.
+
+Kantha is the speaker separation and identification library of the Symlab family. It merges what
+is known about who is speaking (the host's labels from buttons, recognised enrolled voices, and
+diarization from recognisers or its own clustering) into turns of numbered speakers. It puts those
+turns onto a dictation's parts and words, and measures how right they are (DER). The models run in
+a supervised sidecar process behind a Rust trait, never inside the hub.
+
+**Status: 0.1.0-rc.1.** The protocol, the client and the core are meant to last. The reference
+backend is honest and deterministic but simple. It has been tested on synthesized voices only.
+
+## Crates
+
+| Crate | What it is |
+|---|---|
+| [`kantha-core`](crates/kantha-core) | Pure core: the resolver (host label > voiceprint > provider > own clustering), stable speaker numbers across parts, turns onto parts and words, DER with a collar, RTTM. No dependency. |
+| [`kantha-proto`](crates/kantha-proto) | The versioned binary protocol between hub and sidecar over stdio ([docs/protocol.md](docs/protocol.md)). |
+| [`kantha-client`](crates/kantha-client) | The `Diarizer` trait and the supervised `Sidecar`: spawn, health checks, restart with backoff, a bounded queue, a deadline on every call, `Unavailable` and `Busy` at once. |
+| [`kantha-sidecar`](crates/kantha-sidecar) | The sidecar binary, the `Backend` trait and the reference backend. |
+
+## Thirty lines
+
+```rust
+use std::time::Duration;
+use kantha_client::{DiarizeRequest, Diarizer, Sidecar, SidecarCommand, Supervision};
+use kantha_core::{Evidence, MergeSettings, Part, Resolver, ScopedTurns, attribute_parts};
+
+fn speakers(sound: &[i16], parts: &[Part]) -> Option<()> {
+    let sidecar = Sidecar::start(SidecarCommand::new("kantha-sidecar", &[]), Supervision::default());
+    let mut resolver = Resolver::new(MergeSettings::default()); // one per dictation
+    let session = 1; // one per dictation
+    for part in parts {
+        let start = usize::try_from(part.start).ok()?;
+        let end = start + usize::try_from(part.length).ok()?;
+        let mut request = DiarizeRequest::new(&sound[start..end], 16_000, session, Duration::from_secs(2));
+        request.start = part.start;
+        // Any failure means "no turns from Kantha for this part"; nothing waits.
+        let clusters = match sidecar.diarize(&request) {
+            Ok(found) => vec![ScopedTurns { scope: session, turns: found.turns }],
+            Err(_) => Vec::new(),
+        };
+        let evidence = Evidence { parts: std::slice::from_ref(part), clusters: &clusters, ..Evidence::default() };
+        let turns = resolver.resolve(&evidence).ok()?.turns;
+        for attributed in attribute_parts(&turns, std::slice::from_ref(part)) {
+            let _main_speaker = attributed.speaker; // and attributed.turns, cut to the part
+        }
+    }
+    sidecar.end_session(session);
+    Some(())
+}
+```
+
+## Measured
+
+The reference backend, on synthesized dialogues: pulse-train voices at their own pitch through
+moving formant resonators, with known turns (`crates/kantha-sidecar/tests`). Measured with
+`cargo test -p kantha-sidecar -- --nocapture` in a `rust:1-bookworm` container.
+
+| Dialogue | DER, no collar | DER, 250 ms collar |
+|---|---|---|
+| Interview: 2 voices, 10 turns, 28 s, some turns with no pause between | 8 ‰ | 0 ‰ |
+| Meeting: 3 voices, 10 turns, 27 s | 23 ‰ | 1 ‰ |
+| The interview in two parts, through `kantha-client` and `kantha-core` | — | 0 ‰ |
+
+An enrolled voice was matched on all of its 12.8 s in the interview, and on 0.12 s of the other
+voice. The tests hold the backend to looser bounds than these (20 ‰ and 40 ‰ for two voices,
+30 ‰ and 60 ‰ for three). **Synthesized voices are far easier than people in a room. These numbers
+say nothing about real recordings.** A model backend in the sidecar is the way to real-world
+accuracy (see "Deferred" in [CHANGELOG.md](CHANGELOG.md)).
+
+## Guarantees
+
+- **Never in the way.** Every call has a budget; a sidecar that is down answers `Unavailable` at
+  once, a full queue `Busy` at once; a crash, hang or broken answer is typed, and the sidecar is
+  replaced.
+- **Precedence.** Host label > voiceprint match > provider label > own clustering, at every sample.
+- **Stable numbers.** A speaker's number never changes within a dictation.
+- **Same in, same out.** Whole numbers in every decision, the reference backend included; the
+  same sound gives the same answer byte for byte (`cargo xtask same` prints the digests).
+- **Private.** No sound kept; voiceprints are the host's and pass per call; no sound, voiceprint or
+  enrolled id in a `Debug` output or log.
+
+## Documents
+
+- [DESIGN.md](DESIGN.md): why a sidecar, the trust boundary, precedence, the reference backend.
+- [docs/protocol.md](docs/protocol.md): the bytes between hub and sidecar.
+- [docs/shruti-integration.md](docs/shruti-integration.md): how Shruti would call it.
+- [docs/requirements.md](docs/requirements.md): the numbered requirements and their tests.
+- [CONTRIBUTING.md](CONTRIBUTING.md): the code standard and `cargo xtask check`.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).

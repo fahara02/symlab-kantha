@@ -90,7 +90,7 @@ pub(crate) fn sweep(sides: &Sides, visit: &mut dyn FnMut(&Stretch<'_>)) {
         let Some(next) = boundaries.get(index) else {
             break;
         };
-        speaking.visit(next.at.saturating_sub(at), visit);
+        speaking.report(next.at.saturating_sub(at), visit);
     }
 }
 
@@ -145,7 +145,7 @@ impl Speaking {
     }
 
     /// Visits the stretch of `samples` from here, when anything is going on in it.
-    fn visit(&self, samples: u64, visit: &mut dyn FnMut(&Stretch<'_>)) {
+    fn report(&self, samples: u64, visit: &mut dyn FnMut(&Stretch<'_>)) {
         let busy = !self.reference.is_empty() || !self.hypothesis.is_empty() || self.collars > 0;
         if samples > 0 && busy {
             visit(&Stretch {
