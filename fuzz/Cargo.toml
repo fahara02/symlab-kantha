@@ -1,0 +1,37 @@
+# Fuzz targets for the decoders that read bytes from outside: the sidecar protocol and RTTM
+# references. Not part of the workspace and never published. Run with a nightly toolchain and
+# cargo-fuzz (see README.md).
+[package]
+name = "kantha-fuzz"
+version = "0.0.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+# Its own workspace, so the main workspace's `cargo` commands never build it.
+[workspace]
+
+[dependencies]
+libfuzzer-sys = "=0.4.10"
+kantha-core = { path = "../crates/kantha-core" }
+kantha-proto = { path = "../crates/kantha-proto" }
+
+[profile.release]
+debug = 1
+
+[[bin]]
+name = "proto_decode"
+path = "fuzz_targets/proto_decode.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "rttm_parse"
+path = "fuzz_targets/rttm_parse.rs"
+test = false
+doc = false
+bench = false
