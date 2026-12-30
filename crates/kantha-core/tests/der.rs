@@ -82,10 +82,7 @@ fn the_collar_leaves_samples_around_reference_boundaries_unscored() {
     let hypothesis = [segment(1_000, 2_100, "x"), segment(2_100, 3_000, "y")];
     let without = plain(&reference, &hypothesis);
     assert_eq!(without.confusion, 100);
-    let settings = DerSettings {
-        collar_samples: 250,
-        skip_overlap: false,
-    };
+    let settings = DerSettings::default().with_collar_samples(250);
     let with = der(&reference, &hypothesis, settings).unwrap();
     assert_eq!(with.errors(), 0);
     // 2000 samples of speech, less 250 inside each end and 500 around the change.
@@ -100,10 +97,7 @@ fn overlapped_reference_speech_counts_each_speaker_or_is_skipped() {
     let counted = plain(&reference, &hypothesis);
     // 50..100 has two reference speakers and one hypothesis speaker: b is missed there.
     assert_eq!((counted.scored, counted.missed), (200, 50));
-    let settings = DerSettings {
-        collar_samples: 0,
-        skip_overlap: true,
-    };
+    let settings = DerSettings::default().with_skip_overlap(true);
     let skipped = der(&reference, &hypothesis, settings).unwrap();
     assert_eq!((skipped.scored, skipped.errors()), (100, 0));
 }

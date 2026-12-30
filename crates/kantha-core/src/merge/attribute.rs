@@ -10,13 +10,15 @@ use crate::model::turn::{SpeakerId, Turn};
 
 /// The speakers of one part.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct PartSpeakers {
     /// The part's number.
     pub part: u32,
     /// The speaker of most of its samples; ties go to the lower number. None when no turn
     /// touches the part.
     pub speaker: Option<SpeakerId>,
-    /// The turns within it, cut to its samples, by start.
+    /// The turns within it, cut to its samples, by start (overlapping ones too, when the
+    /// resolver kept overlapped speech).
     pub turns: Vec<Turn>,
 }
 
@@ -33,6 +35,19 @@ pub struct WordRun {
 
 /// The speakers of each part, in the order of `parts`. A part whose span is empty or past the
 /// end of the clock gets no turns.
+///
+/// ```
+/// use kantha_core::{Part, SpeakerId, Turn, attribute_parts};
+///
+/// let turns = [
+///     Turn { start: 0, end: 600, speaker: SpeakerId(1), confidence: None },
+///     Turn { start: 600, end: 1_000, speaker: SpeakerId(2), confidence: None },
+/// ];
+/// let parts = [Part { number: 4, start: 500, length: 500, role: None }];
+/// let attributed = attribute_parts(&turns, &parts);
+/// assert_eq!(attributed[0].speaker, Some(SpeakerId(2))); // 400 of its 500 samples
+/// assert_eq!(attributed[0].turns.len(), 2);
+/// ```
 #[must_use]
 pub fn attribute_parts(turns: &[Turn], parts: &[Part]) -> Vec<PartSpeakers> {
     parts
@@ -51,6 +66,21 @@ pub fn attribute_parts(turns: &[Turn], parts: &[Part]) -> Vec<PartSpeakers> {
 /// The runs of words of one speaker in a phrase of `part`. Each word goes to the turn it
 /// overlaps most (ties to the earlier turn); a word no turn overlaps goes to the part's speaker,
 /// and when the part has none either it is in no run.
+///
+/// ```
+/// use kantha_core::{Part, SpeakerId, Turn, WordSpan, attribute_words};
+///
+/// let turns = [
+///     Turn { start: 0, end: 300, speaker: SpeakerId(1), confidence: None },
+///     Turn { start: 300, end: 600, speaker: SpeakerId(2), confidence: None },
+/// ];
+/// let part = Part { number: 0, start: 0, length: 600, role: None };
+/// let words = [WordSpan { start: 0, end: 100 }, WordSpan { start: 120, end: 280 },
+///              WordSpan { start: 310, end: 590 }];
+/// let runs = attribute_words(&turns, &part, &words);
+/// assert_eq!((runs[0].from_word, runs[0].to_word, runs[0].speaker), (0, 1, SpeakerId(1)));
+/// assert_eq!((runs[1].from_word, runs[1].to_word, runs[1].speaker), (2, 2, SpeakerId(2)));
+/// ```
 #[must_use]
 pub fn attribute_words(turns: &[Turn], part: &Part, words: &[WordSpan]) -> Vec<WordRun> {
     let inside = part.span().map(|span| cut(turns, span)).unwrap_or_default();

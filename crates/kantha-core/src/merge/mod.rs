@@ -2,6 +2,7 @@
 //! words.
 
 pub mod attribute;
+mod overlap;
 mod paint;
 pub mod piece;
 pub mod registry;

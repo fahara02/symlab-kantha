@@ -44,14 +44,44 @@ impl Segment {
     }
 }
 
-/// How to score.
+/// How to score. `non_exhaustive`: start from [`DerSettings::default`] (no collar, overlapped
+/// speech counted) and change what you need.
+///
+/// ```
+/// use kantha_core::DerSettings;
+///
+/// let settings = DerSettings::default().with_collar_samples(4_000).with_skip_overlap(true);
+/// assert_eq!(settings.collar_samples, 4_000);
+/// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+#[non_exhaustive]
 pub struct DerSettings {
     /// Samples on each side of every reference boundary left out of scoring: 0 for none; a
     /// quarter of a second (4000 at 16 kHz) is the usual choice.
     pub collar_samples: u64,
-    /// Leave out stretches where two or more reference speakers speak at once.
+    /// Leave out stretches where two or more reference speakers speak at once. Off (the
+    /// default), overlapped speech is scored for every speaker in it, on both sides.
     pub skip_overlap: bool,
+}
+
+impl DerSettings {
+    /// The same settings with this collar.
+    #[must_use]
+    pub const fn with_collar_samples(self, collar_samples: u64) -> DerSettings {
+        DerSettings {
+            collar_samples,
+            ..self
+        }
+    }
+
+    /// The same settings, skipping overlapped reference speech or not.
+    #[must_use]
+    pub const fn with_skip_overlap(self, skip_overlap: bool) -> DerSettings {
+        DerSettings {
+            skip_overlap,
+            ..self
+        }
+    }
 }
 
 /// Why a comparison could not be scored.
@@ -73,6 +103,7 @@ pub enum ScoreError {
 
 /// A scored comparison: its parts in samples, and the mapping of speakers it was scored with.
 #[derive(Clone, Debug, PartialEq, Eq, Default)]
+#[non_exhaustive]
 pub struct Der {
     /// Scored reference speech, counted once per speaker.
     pub scored: u64,
@@ -127,16 +158,24 @@ impl Der {
     }
 }
 
-/// Scores `hypothesis` against `reference`; see the module comment.
+/// Scores `hypothesis` against `reference`; see the module comment. Either side may hold
+/// overlapping segments of different speakers (overlapped speech); segments of one speaker that
+/// overlap count that speaker once.
 ///
 /// ```
 /// use kantha_core::{DerSettings, Label, Segment, der};
-/// let a = Label::new("a").unwrap();
-/// let x = Label::new("x").unwrap();
-/// let reference = [Segment { start: 0, end: 100, speaker: a }];
-/// let hypothesis = [Segment { start: 0, end: 75, speaker: x }];
+/// let name = |text| Label::new(text).unwrap();
+/// let segment = |start, end, speaker| Segment { start, end, speaker: name(speaker) };
+/// let reference = [segment(0, 100, "a")];
+/// let hypothesis = [segment(0, 75, "x")];
 /// let scored = der(&reference, &hypothesis, DerSettings::default()).unwrap();
 /// assert_eq!(scored.permille(), Some(250));
+///
+/// // a and b overlap from 50 to 100; a hypothesis that says both there makes no error.
+/// let reference = [segment(0, 100, "a"), segment(50, 150, "b")];
+/// let hypothesis = [segment(0, 100, "x"), segment(50, 150, "y")];
+/// let scored = der(&reference, &hypothesis, DerSettings::default()).unwrap();
+/// assert_eq!((scored.scored, scored.errors()), (200, 0));
 /// ```
 ///
 /// # Errors

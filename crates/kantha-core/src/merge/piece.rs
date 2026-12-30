@@ -8,7 +8,20 @@ use crate::model::evidence::{Origin, Part, ScopedTurns, VoiceMatch};
 
 /// Everything known about who spoke when, in one call of `Resolver::resolve`. Any part may be
 /// empty. Samples are on the dictation's clock.
+///
+/// Build it with [`Evidence::new`] and the `with_` methods; it is `non_exhaustive`, so a new
+/// kind of evidence can be added in a minor version.
+///
+/// ```
+/// use kantha_core::{Evidence, Label, Part};
+///
+/// let parts = [Part { number: 0, start: 0, length: 16_000, role: Label::new("host") }];
+/// let evidence = Evidence::new().with_parts(&parts);
+/// assert_eq!(evidence.parts.len(), 1);
+/// assert!(evidence.provider.is_empty());
+/// ```
 #[derive(Clone, Copy, Debug, Default)]
+#[non_exhaustive]
 pub struct Evidence<'a> {
     /// The dictation's parts, with the roles host labels gave them.
     pub parts: &'a [Part],
@@ -18,6 +31,43 @@ pub struct Evidence<'a> {
     pub clusters: &'a [ScopedTurns],
     /// Enrolled voices heard.
     pub matches: &'a [VoiceMatch],
+}
+
+impl<'a> Evidence<'a> {
+    /// No evidence at all.
+    #[must_use]
+    pub const fn new() -> Evidence<'a> {
+        Evidence {
+            parts: &[],
+            provider: &[],
+            clusters: &[],
+            matches: &[],
+        }
+    }
+
+    /// The same evidence with these parts.
+    #[must_use]
+    pub const fn with_parts(self, parts: &'a [Part]) -> Evidence<'a> {
+        Evidence { parts, ..self }
+    }
+
+    /// The same evidence with these recognisers' turns.
+    #[must_use]
+    pub const fn with_provider(self, provider: &'a [ScopedTurns]) -> Evidence<'a> {
+        Evidence { provider, ..self }
+    }
+
+    /// The same evidence with these turns of Kantha's own clustering.
+    #[must_use]
+    pub const fn with_clusters(self, clusters: &'a [ScopedTurns]) -> Evidence<'a> {
+        Evidence { clusters, ..self }
+    }
+
+    /// The same evidence with these voice matches.
+    #[must_use]
+    pub const fn with_matches(self, matches: &'a [VoiceMatch]) -> Evidence<'a> {
+        Evidence { matches, ..self }
+    }
 }
 
 /// Who a piece says is speaking, before speakers are numbered.
@@ -48,6 +98,10 @@ impl SpeakerKey {
     }
 }
 
+/// Who said a piece: its origin, and for an anonymous label its scope. Two speakers at once are
+/// kept only when one source says so.
+pub(crate) type Source = (Origin, Option<u64>);
+
 /// One piece of evidence. The field order is the canonical order.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(crate) struct Piece {
@@ -59,6 +113,16 @@ pub(crate) struct Piece {
     pub confidence: Option<Permille>,
     /// Who it says is speaking.
     pub key: SpeakerKey,
+}
+
+impl Piece {
+    /// The source that said it.
+    pub(crate) const fn source(&self) -> Source {
+        match &self.key {
+            SpeakerKey::Anonymous { scope, .. } => (self.origin, Some(*scope)),
+            SpeakerKey::Role(_) | SpeakerKey::Enrolled(_) => (self.origin, None),
+        }
+    }
 }
 
 /// The pieces of one call, and how many pieces of evidence were left out as empty or backwards.

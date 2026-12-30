@@ -10,7 +10,9 @@ use crate::base::units::Permille;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct SpeakerId(pub u32);
 
-/// One speaker's stretch of speech on the dictation's clock, in samples.
+/// One speaker's stretch of speech on the dictation's clock, in samples. Turns of different
+/// speakers may overlap (overlapped speech, see `MergeSettings::keep_overlap`); two turns of one
+/// speaker never do.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Turn {
     /// The first sample.
@@ -34,6 +36,7 @@ impl Turn {
 /// What is known about a speaker: the host's role and the enrolled voice it was matched to, when
 /// either is known. A speaker with neither is known only by its number.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct SpeakerInfo {
     /// The speaker.
     pub id: SpeakerId,

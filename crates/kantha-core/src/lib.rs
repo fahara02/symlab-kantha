@@ -6,7 +6,8 @@
 //!
 //! - [`Resolver`]: the evidence of a dictation ([`Evidence`]: recognisers' diarization passed
 //!   through, Kantha's own clustering, voiceprint matches, and the host's labels on parts) in,
-//!   [`Turn`]s of numbered speakers out. Every sample has at most one speaker; when sources
+//!   [`Turn`]s of numbered speakers out. Every sample has at most one speaker, unless
+//!   [`MergeSettings::keep_overlap`] keeps overlapped speech that one source reports; when sources
 //!   disagree, the **host label wins over a voiceprint match, which wins over a provider's
 //!   label, which wins over Kantha's own clustering** ([`Origin`]). Speaker numbers stay the same
 //!   across every call of one dictation.
@@ -26,7 +27,7 @@
 //!     turns: vec![RawTurn { start: 0, end: 16_000, label: label("A"), confidence: None }],
 //! }];
 //! let mut resolver = Resolver::new(MergeSettings::default());
-//! let evidence = Evidence { parts: &parts, provider: &provider, ..Evidence::default() };
+//! let evidence = Evidence::new().with_parts(&parts).with_provider(&provider);
 //! let resolution = resolver.resolve(&evidence).unwrap();
 //! assert_eq!(resolution.turns.len(), 1);
 //! let speaker = resolver.speaker(resolution.turns[0].speaker).unwrap();
