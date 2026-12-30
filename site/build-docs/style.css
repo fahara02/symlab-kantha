@@ -1,0 +1,304 @@
+/* The documents, in the lab's dress: ink-blue night, cream type, the amber lamp for links. */
+@font-face {
+  font-family: "Libre Caslon";
+  src: url("../fonts/libre-caslon-normal.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Libre Caslon";
+  src: url("../fonts/libre-caslon-italic.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("../fonts/barlow-condensed-600.woff2") format("woff2");
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("../fonts/barlow-condensed-700.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Martian Mono";
+  src: url("../fonts/martian-mono.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  --night: #0e121c;
+  --night-2: #151b29;
+  --paper: #efe4cc;
+  --paper-dim: rgba(239, 228, 204, 0.7);
+  --lamp: #f2b33d;
+  --serif: "Libre Caslon", Georgia, serif;
+  --label: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --mono: "Martian Mono", ui-monospace, Consolas, monospace;
+  --gutter: clamp(16px, 3.2vw, 52px);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background:
+    radial-gradient(1000px 500px at 85% -10%, rgba(242, 179, 61, 0.08), transparent 60%),
+    var(--night);
+  color: var(--paper);
+  font: 18px/1.65 var(--serif);
+}
+
+a {
+  color: var(--paper);
+  text-decoration-color: var(--lamp);
+  text-underline-offset: 3px;
+}
+a:hover {
+  color: var(--lamp);
+}
+:focus-visible {
+  outline: 2px solid var(--lamp);
+  outline-offset: 3px;
+}
+
+.skip {
+  position: absolute;
+  left: -999px;
+}
+.skip:focus {
+  left: 12px;
+  top: 12px;
+  background: var(--lamp);
+  color: #14100c;
+  padding: 6px 10px;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px var(--gutter);
+  font: 600 16px var(--label);
+  letter-spacing: 0.05em;
+}
+.top nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
+.top a {
+  text-decoration: none;
+  color: var(--paper-dim);
+  padding: 6px 0;
+}
+.home {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  color: var(--paper) !important;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.home img {
+  border-radius: 50%;
+}
+
+.pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px var(--gutter) 18px;
+  border-bottom: 1px solid rgba(239, 228, 204, 0.1);
+}
+.pages a {
+  font: 700 15px/1 var(--label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--paper-dim);
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(239, 228, 204, 0.18);
+}
+.pages a[aria-current="page"] {
+  background: var(--lamp);
+  border-color: var(--lamp);
+  color: #14100c;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: clamp(20px, 4vw, 64px);
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 36px var(--gutter) 40px;
+}
+.contents {
+  position: sticky;
+  top: 20px;
+  align-self: start;
+  font: 600 15px/1.35 var(--label);
+  letter-spacing: 0.03em;
+}
+.contents p {
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--lamp);
+  margin: 0 0 8px;
+}
+.contents ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.contents a {
+  color: var(--paper-dim);
+  text-decoration: none;
+}
+.contents a:hover {
+  color: var(--paper);
+}
+.contents code {
+  font-size: 0.85em;
+}
+
+article {
+  max-width: 78ch;
+}
+article h1 {
+  font-size: clamp(38px, 4.6vw, 62px);
+  font-weight: 400;
+  font-style: italic;
+  line-height: 1.02;
+  letter-spacing: -0.015em;
+  margin: 0 0 18px;
+}
+article h2 {
+  font-size: clamp(26px, 2.6vw, 34px);
+  font-weight: 400;
+  line-height: 1.15;
+  margin: 46px 0 12px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(239, 228, 204, 0.1);
+}
+article h3 {
+  font: 700 17px/1.3 var(--label);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--lamp);
+  margin: 30px 0 8px;
+}
+article :is(h1, h2, h3, h4) a {
+  color: inherit;
+  text-decoration: none;
+}
+article h4 {
+  font-size: 18px;
+  margin: 24px 0 6px;
+}
+article p,
+article li {
+  color: rgba(239, 228, 204, 0.88);
+}
+article img {
+  max-width: 100%;
+  border-radius: 12px;
+}
+article strong {
+  color: var(--paper);
+}
+article code {
+  font: 0.8em var(--mono);
+  background: rgba(239, 228, 204, 0.07);
+  padding: 2px 5px;
+  border-radius: 4px;
+}
+article pre {
+  padding: 16px 18px;
+  border-radius: 12px;
+  background: #0a0d15;
+  box-shadow: inset 0 0 0 1px rgba(239, 228, 204, 0.08);
+  overflow-x: auto;
+  font: 13px/1.6 var(--mono);
+  color: #d9ceb4;
+}
+article pre code {
+  background: none;
+  padding: 0;
+  font: inherit;
+}
+article table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 16px;
+  margin: 18px 0;
+}
+article th,
+article td {
+  text-align: left;
+  vertical-align: top;
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(239, 228, 204, 0.12);
+}
+article th {
+  font: 700 14px var(--label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--paper-dim);
+}
+article blockquote {
+  margin: 18px 0;
+  padding: 4px 18px;
+  border-left: 3px solid var(--lamp);
+  background: rgba(242, 179, 61, 0.06);
+}
+article hr {
+  border: 0;
+  border-top: 1px solid rgba(239, 228, 204, 0.15);
+}
+.source {
+  margin-top: 40px;
+  font: 600 15px var(--label);
+  letter-spacing: 0.05em;
+}
+
+footer {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  text-align: center;
+  padding: 32px var(--gutter) 48px;
+  font-size: 15px;
+  color: var(--paper-dim);
+  border-top: 1px solid rgba(239, 228, 204, 0.08);
+}
+footer p {
+  margin: 0;
+  max-width: 80ch;
+}
+
+@media (max-width: 860px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .contents {
+    position: static;
+  }
+}

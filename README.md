@@ -11,6 +11,28 @@ a supervised sidecar process behind a Rust trait, never inside the hub.
 **Status: 0.1.0-rc.1.** The protocol, the client and the core are meant to last. The reference
 backend is honest and deterministic but simple. It has been tested on synthesized voices only.
 
+## Somebody spoke in the dark
+
+<a href="https://fahara02.github.io/symlab-kantha/">
+  <img src="assets/lab-preview.jpg" alt="Somebody Spoke in the Dark: a drawing room at night with three silhouettes, and a tape below painted in speaker colours lane by lane" width="100%" />
+</a>
+
+**[Try it](https://fahara02.github.io/symlab-kantha/)**: a radio play for three synthesized voices, *The Clock at
+Hollow End*. The lights go out and somebody confesses. Kantha listens to the tape a part at a time and paints who
+spoke when, live in your browser: the reference backend, the resolver and DER are the real crates, compiled to
+WebAssembly. Then:
+
+- **Enrol an actor's audition reel.** Kantha measures a voiceprint and listens for that voice in every part it hears
+  next; once the voice is named, its speaker number keeps the name in turns already painted.
+- **Press "this is the inspector" while he speaks.** A person's button outranks any model; press the wrong one and the
+  score falls.
+- **Pass in a recogniser's labels** that take both women for one, and watch a worse source outrank Kantha's own ear.
+- **Watch the DER** against the script as the play goes, and compare the browser's answers, byte for byte, with the
+  build machine's.
+
+Every voice is espeak-ng, a formant synthesizer; no person was recorded. See [site/README.md](site/README.md) for what
+runs where.
+
 ## Crates
 
 | Crate | What it is |
