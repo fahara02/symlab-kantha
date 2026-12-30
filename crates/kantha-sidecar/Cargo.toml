@@ -1,6 +1,6 @@
 [package]
 name = "kantha-sidecar"
-description = "Kantha's reference sidecar: speaks kantha-proto on stdio and hosts a diarization backend behind a trait. The reference backend is deterministic whole-number signal work: energy voice detection, cepstral voice statistics, agglomerative clustering, and voiceprint enrollment and verification by cosine similarity."
+description = "Kantha's sidecar: speaks kantha-proto on stdio and hosts a diarization backend behind a trait. The reference backend is deterministic whole-number signal work at 8 to 48 kHz: energy voice detection, cepstral voice statistics, agglomerative clustering, and voiceprints by cosine similarity. A model plugs in as an external program."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -11,12 +11,27 @@ categories.workspace = true
 readme = "README.md"
 publish = true
 
+[features]
+# `kantha-external-example`: the skeleton of an external backend program
+# (docs/external-backend.md), and what the tests drive the external backend with.
+external-example = []
+
+[[bin]]
+name = "kantha-sidecar"
+path = "src/main.rs"
+
+[[bin]]
+name = "kantha-external-example"
+path = "src/bin/kantha-external-example.rs"
+required-features = ["external-example"]
+
 [dependencies]
-kantha-core = { path = "../kantha-core", version = "0.1.0-rc.1" }
-kantha-proto = { path = "../kantha-proto", version = "0.1.0-rc.1" }
+kantha-core = { path = "../kantha-core", version = "1.0.0" }
+kantha-proto = { path = "../kantha-proto", version = "1.0.0" }
 
 [dev-dependencies]
 kantha-client = { path = "../kantha-client", features = ["contract"] }
+kantha-sidecar = { path = ".", features = ["external-example"] }
 
 [lints]
 workspace = true

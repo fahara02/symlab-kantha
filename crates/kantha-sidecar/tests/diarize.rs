@@ -49,10 +49,7 @@ fn segments(found: &Found) -> Vec<Segment> {
 }
 
 fn scored(reference: &[Segment], found: &Found, collar: u64) -> Der {
-    let settings = DerSettings {
-        collar_samples: collar,
-        skip_overlap: false,
-    };
+    let settings = DerSettings::default().with_collar_samples(collar);
     der(reference, &segments(found), settings).unwrap()
 }
 
@@ -250,12 +247,39 @@ fn a_speaker_keeps_its_label_across_clips_of_one_session() {
 fn other_sample_rates_and_empty_clips_are_refused() {
     let mut backend = ReferenceBackend::default();
     let pcm = vec![0_i16; 16_000];
-    let mut other = input(&pcm, 1, &[]);
-    other.sample_rate = 8_000;
-    assert_eq!(backend.diarize(&other), Err(BackendFailure::Refused));
+    for rate in [0, 11_025, 22_050, 32_000, 96_000] {
+        let mut other = input(&pcm, 1, &[]);
+        other.sample_rate = rate;
+        assert_eq!(
+            backend.diarize(&other),
+            Err(BackendFailure::Refused),
+            "{rate}"
+        );
+        assert_eq!(
+            backend.enroll(&pcm, rate),
+            Err(BackendFailure::Refused),
+            "{rate}"
+        );
+    }
+    for rate in kantha_sidecar::REFERENCE_SAMPLE_RATES {
+        let mut taken = input(&pcm, 1, &[]);
+        taken.sample_rate = rate;
+        assert_eq!(
+            backend.diarize(&taken).map(|found| found.turns.len()),
+            Ok(0)
+        );
+        assert_eq!(
+            backend.enroll(&pcm, rate),
+            Err(BackendFailure::TooLittleSpeech)
+        );
+    }
     assert_eq!(
         backend.diarize(&input(&[], 1, &[])),
         Err(BackendFailure::Refused)
     );
-    assert_eq!(backend.enroll(&pcm, 44_100), Err(BackendFailure::Refused));
+    // Five minutes at 16 kHz is the longest clip at any rate.
+    let long = vec![0_i16; kantha_sidecar::CLIP_SAMPLES_MAX * 3 + 3];
+    let mut too_long = input(&long, 1, &[]);
+    too_long.sample_rate = 48_000;
+    assert_eq!(backend.diarize(&too_long), Err(BackendFailure::Refused));
 }

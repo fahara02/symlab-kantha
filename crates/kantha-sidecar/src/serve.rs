@@ -18,8 +18,9 @@ use kantha_proto::{
 
 use crate::backend::{Backend, BackendFailure, DiarizeInput};
 
-/// How the sidecar serves.
+/// How the sidecar serves. `non_exhaustive`: start from [`ServeSettings::default`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct ServeSettings {
     /// Jobs held waiting; past it a job is answered `Busy` at once.
     pub queue_max: usize,
@@ -53,6 +54,22 @@ impl Out<'_> {
 
 /// Serves the hub on `input` and `output` until the hub says stop or closes the stream.
 ///
+/// ```
+/// use std::io::Cursor;
+/// use kantha_proto::{Message, read_message, write_message};
+/// use kantha_sidecar::{ReferenceBackend, ServeSettings, serve};
+///
+/// let mut hub = Vec::new();
+/// write_message(&mut hub, &Message::Health { id: 1 }).unwrap();
+/// write_message(&mut hub, &Message::Stop).unwrap();
+/// let mut answers = Vec::new();
+/// let mut backend = ReferenceBackend::default();
+/// serve(&mut backend, &mut Cursor::new(hub), &mut answers, ServeSettings::default()).unwrap();
+/// let mut answers = Cursor::new(answers);
+/// assert!(matches!(read_message(&mut answers), Ok(Message::Ready(_))));
+/// assert!(matches!(read_message(&mut answers), Ok(Message::Healthy { id: 1, .. })));
+/// ```
+///
 /// # Errors
 ///
 /// The output stream broke.
@@ -82,10 +99,11 @@ pub fn serve(
 fn ready(backend: &dyn Backend, settings: ServeSettings) -> Message {
     let info = backend.info();
     let identifies = if info.identifies { ABLE_IDENTIFY } else { 0 };
+    let enrolls = if info.enrolls { ABLE_ENROLL } else { 0 };
     Message::Ready(Ready {
         backend: info.name,
         version: info.version,
-        abilities: ABLE_DIARIZE | ABLE_ENROLL | identifies,
+        abilities: ABLE_DIARIZE | enrolls | identifies,
         sample_rate: info.sample_rate,
         queue_max: u32::try_from(settings.queue_max).unwrap_or(u32::MAX),
     })

@@ -109,10 +109,10 @@ impl Resonator {
         }
     }
 
-    fn tune(&mut self, frequency: f64, bandwidth: f64) {
-        let radius = (-PI * bandwidth / RATE).exp();
+    fn tune(&mut self, frequency: f64, bandwidth: f64, rate: f64) {
+        let radius = (-PI * bandwidth / rate).exp();
         self.c = -radius * radius;
-        self.b = 2.0 * radius * (2.0 * PI * frequency / RATE).cos();
+        self.b = 2.0 * radius * (2.0 * PI * frequency / rate).cos();
         self.a = 1.0 - self.b - self.c;
     }
 
@@ -124,12 +124,17 @@ impl Resonator {
     }
 }
 
-/// `samples` of `voice` speaking.
+/// `samples` of `voice` speaking, at 16 kHz.
 pub fn speak(voice: Voice, samples: usize, random: &mut Seeded) -> Vec<f64> {
+    speak_at(voice, samples, RATE, random)
+}
+
+/// `samples` of `voice` speaking, at `rate`.
+pub fn speak_at(voice: Voice, samples: usize, rate: f64, random: &mut Seeded) -> Vec<f64> {
     let mut resonators = [Resonator::new(), Resonator::new(), Resonator::new()];
     let bandwidths = [80.0, 110.0, 160.0];
-    let vowel_samples = (RATE * 0.16) as usize;
-    let syllable_samples = RATE * 0.21;
+    let vowel_samples = (rate * 0.16) as usize;
+    let syllable_samples = rate * 0.21;
     let mut phase = 0.0;
     let mut raw = Vec::with_capacity(samples);
     for n in 0..samples {
@@ -138,12 +143,12 @@ pub fn speak(voice: Voice, samples: usize, random: &mut Seeded) -> Vec<f64> {
             for ((resonator, formant), bandwidth) in
                 resonators.iter_mut().zip(vowel).zip(bandwidths)
             {
-                resonator.tune(formant * voice.tract_scale, bandwidth);
+                resonator.tune(formant * voice.tract_scale, bandwidth, rate);
             }
         }
-        let time = n as f64 / RATE;
+        let time = n as f64 / rate;
         let pitch = voice.pitch_hz * (1.0 + 0.02 * (2.0 * PI * 5.0 * time).sin());
-        phase += pitch / RATE;
+        phase += pitch / rate;
         let pulse = if phase >= 1.0 {
             phase -= 1.0;
             1.0
@@ -174,23 +179,28 @@ pub struct Line {
     pub pause: f64,
 }
 
-/// A dialogue: its samples and its reference turns (speakers named `v0`, `v1`, …).
+/// A dialogue at 16 kHz: its samples and its reference turns (speakers named `v0`, `v1`, …).
 pub fn dialogue(lines: &[Line], seed: u64) -> (Vec<i16>, Vec<Segment>) {
+    dialogue_at(lines, seed, RATE)
+}
+
+/// A dialogue at `rate`, its reference turns in samples at that rate.
+pub fn dialogue_at(lines: &[Line], seed: u64, rate: f64) -> (Vec<i16>, Vec<Segment>) {
     let mut random = Seeded::new(seed);
     let mut sound: Vec<f64> = Vec::new();
     let mut reference = Vec::new();
-    let lead = (RATE * 0.3) as usize;
+    let lead = (rate * 0.3) as usize;
     sound.extend(std::iter::repeat_n(0.0, lead));
     for line in lines {
         let start = sound.len();
-        let length = (line.seconds * RATE) as usize;
-        sound.extend(speak(VOICES[line.voice], length, &mut random));
+        let length = (line.seconds * rate) as usize;
+        sound.extend(speak_at(VOICES[line.voice], length, rate, &mut random));
         reference.push(Segment {
             start: start as u64,
             end: (start + length) as u64,
             speaker: Label::new(&format!("v{}", line.voice)).unwrap(),
         });
-        sound.extend(std::iter::repeat_n(0.0, (line.pause * RATE) as usize));
+        sound.extend(std::iter::repeat_n(0.0, (line.pause * rate) as usize));
     }
     sound.extend(std::iter::repeat_n(0.0, lead));
     let pcm = sound
@@ -241,6 +251,37 @@ fn lines(plan: &[(usize, f64, f64)]) -> Vec<Line> {
             voice,
             seconds,
             pause,
+        })
+        .collect()
+}
+
+/// `pcm` at 16 kHz converted to `rate` in floating point, the slow and careful way (a windowed
+/// sinc of 32 samples each side, cut a little under the lower rate's half): what another
+/// recorder at that rate would have made of the same sound, to test the backend's own
+/// whole-number resampler against.
+pub fn converted(pcm: &[i16], rate: f64) -> Vec<i16> {
+    let ratio = rate / RATE;
+    let cutoff = 0.5 * ratio.min(1.0) * 0.95;
+    let half = 32.0 / ratio.min(1.0);
+    let samples = (pcm.len() as f64 * ratio) as usize;
+    (0..samples)
+        .map(|output| {
+            let at = output as f64 / ratio;
+            let first = (at - half).ceil().max(0.0) as usize;
+            let last = ((at + half).floor() as usize).min(pcm.len() - 1);
+            let mut sum = 0.0;
+            for input in first..=last {
+                let distance = at - input as f64;
+                let x = 2.0 * cutoff * distance;
+                let sinc = if x == 0.0 {
+                    1.0
+                } else {
+                    (PI * x).sin() / (PI * x)
+                };
+                let window = 0.5 + 0.5 * (PI * distance / half).cos();
+                sum += f64::from(pcm[input]) * 2.0 * cutoff * sinc * window;
+            }
+            sum.round().clamp(-32768.0, 32767.0) as i16
         })
         .collect()
 }

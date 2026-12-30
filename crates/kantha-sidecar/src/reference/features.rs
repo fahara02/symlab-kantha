@@ -16,8 +16,6 @@
 use crate::reference::pitch::pitch_log_q8;
 use crate::reference::trig::{cosine_table, sine_table};
 
-/// The only sample rate the reference backend takes.
-pub(crate) const SAMPLE_RATE: u32 = 16_000;
 /// Samples in a frame, and points of the transform.
 pub(crate) const FRAME_SAMPLES: usize = 256;
 /// Samples from one frame's start to the next.

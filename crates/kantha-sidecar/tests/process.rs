@@ -81,7 +81,8 @@ fn the_sidecar_says_ready_and_answers_health_checks_while_it_works() {
     };
     assert_eq!((ready.backend.as_str(), ready.version), ("reference", 1));
     assert_eq!(ready.abilities, ABLE_DIARIZE | ABLE_ENROLL | ABLE_IDENTIFY);
-    assert_eq!(ready.sample_rate, 16_000);
+    // 0: the reference backend takes several rates (8, 16, 44.1 and 48 kHz).
+    assert_eq!(ready.sample_rate, 0);
     let (pcm, _) = dialogue(&interview(), 11);
     write_message(&mut sidecar.input, &job(1, &pcm, 60_000)).unwrap();
     write_message(&mut sidecar.input, &Message::Health { id: 2 }).unwrap();
@@ -141,12 +142,7 @@ struct Constant;
 
 impl Backend for Constant {
     fn info(&self) -> BackendInfo {
-        BackendInfo {
-            name: "constant".to_owned(),
-            version: 3,
-            sample_rate: 0,
-            identifies: false,
-        }
+        BackendInfo::new("constant", 3)
     }
 
     fn diarize(&mut self, input: &DiarizeInput<'_>) -> Result<Found, BackendFailure> {
@@ -172,7 +168,7 @@ impl Backend for Constant {
     }
 }
 
-// covers: REQ-KANTHA-048
+// covers: REQ-KANTHA-048, REQ-KANTHA-053
 #[test]
 fn another_backend_plugs_into_the_serve_loop_unchanged() {
     let mut requests = Vec::new();
@@ -191,9 +187,10 @@ fn another_backend_plugs_into_the_serve_loop_unchanged() {
     let Message::Ready(ready) = read_message(&mut answers).unwrap() else {
         panic!("no ready");
     };
+    // It neither identifies nor enrolls, and says so.
     assert_eq!(
-        (ready.backend.as_str(), ready.abilities & ABLE_IDENTIFY),
-        ("constant", 0)
+        (ready.backend.as_str(), ready.abilities),
+        ("constant", ABLE_DIARIZE)
     );
     let Message::Diarized { turns, .. } = read_message(&mut answers).unwrap() else {
         panic!("no answer");
@@ -236,18 +233,13 @@ fn sound_through_the_client_and_the_core_becomes_turns_of_numbered_speakers() {
             scope: 42,
             turns: found.turns,
         }];
-        let evidence = Evidence {
-            parts: std::slice::from_ref(part),
-            clusters: &clusters,
-            ..Evidence::default()
-        };
+        let evidence = Evidence::new()
+            .with_parts(std::slice::from_ref(part))
+            .with_clusters(&clusters);
         turns.extend(resolver.resolve(&evidence).unwrap().turns);
     }
     let hypothesis: Vec<Segment> = turns.iter().map(Segment::from_turn).collect();
-    let settings = DerSettings {
-        collar_samples: 4_000,
-        skip_overlap: false,
-    };
+    let settings = DerSettings::default().with_collar_samples(4_000);
     let scored = der(&reference, &hypothesis, settings).unwrap();
     eprintln!(
         "end to end: DER {:?} permille with a 250 ms collar",
@@ -255,12 +247,7 @@ fn sound_through_the_client_and_the_core_becomes_turns_of_numbered_speakers() {
     );
     assert!(scored.permille().unwrap() <= 30);
     assert_eq!(resolver.speakers().len(), 2);
-    let input = ContractInput {
-        sound: pcm[..cut].to_vec(),
-        sample_rate: 16_000,
-        start: 0,
-        budget: Duration::from_secs(20),
-    };
+    let input = ContractInput::new(pcm[..cut].to_vec(), 16_000, Duration::from_secs(20));
     assert_eq!(check(&sidecar, &input), Ok(()));
     sidecar.end_session(42);
 }

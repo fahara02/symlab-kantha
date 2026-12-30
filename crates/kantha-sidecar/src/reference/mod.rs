@@ -14,15 +14,22 @@
 //!
 //! Turns change speaker only where one window's share of frames meets the next, so a change
 //! inside a voiced stretch is placed to within about a quarter of a second; the tests measure it.
+//!
+//! Sound at 8, 44.1 or 48 kHz is first brought to 16 kHz (`resample.rs`, whole numbers too), and
+//! the turns found are put back on the clip's own samples. Every sample has one speaker at
+//! most: the reference backend does not find overlapped speech (a model backend may).
 
 mod cluster;
 mod embed;
 mod features;
 mod pitch;
+mod resample;
 mod session;
 mod trig;
 mod turns;
 mod vad;
+
+use std::borrow::Cow;
 
 use kantha_core::similarity_permille;
 use kantha_proto::{WireEnrollment, WireMatch};
@@ -30,7 +37,9 @@ use kantha_proto::{WireEnrollment, WireMatch};
 use crate::backend::{Backend, BackendFailure, BackendInfo, DiarizeInput, Found, Measured};
 use crate::reference::cluster::{WINDOWS_MAX, cluster, merge_alike};
 use crate::reference::embed::{Window, mean_embedding, windows};
-use crate::reference::features::{Analyser, HOP_SAMPLES, SAMPLE_RATE};
+use crate::reference::features::{Analyser, HOP_SAMPLES};
+pub use crate::reference::resample::REFERENCE_SAMPLE_RATES;
+use crate::reference::resample::{Resampler, WORKING_RATE};
 use crate::reference::session::{Cluster, Sessions, centred, centroid};
 use crate::reference::turns::{Grouped, group};
 use crate::reference::vad::{VadSettings, voiced_regions};
@@ -39,11 +48,14 @@ use crate::reference::vad::{VadSettings, voiced_regions};
 pub const REFERENCE_NAME: &str = "reference";
 /// The backend's version. Voiceprints of another version never match.
 pub const REFERENCE_VERSION: u32 = 1;
-/// The longest clip: five minutes at 16 kHz. Clustering grows with the cube of the windows.
+/// The longest clip, in samples at 16 kHz: five minutes (at any rate it takes). Clustering
+/// grows with the cube of the windows.
 pub const CLIP_SAMPLES_MAX: usize = 4_800_000;
 
 /// The reference backend's thresholds, as cosine similarities in thousandths.
+/// `non_exhaustive`: start from [`ReferenceSettings::default`] and change what you need.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct ReferenceSettings {
     /// Windows at least this alike on average, measured from the clip's mean voice, are one
     /// cluster within a clip (the first stage).
@@ -73,7 +85,27 @@ impl Default for ReferenceSettings {
     }
 }
 
-/// The reference backend. See the module comment.
+/// The reference backend: light, deterministic, honest, and not the state of the art. It takes
+/// mono sound at the rates of [`REFERENCE_SAMPLE_RATES`], finds one speaker per sample at most,
+/// and matches enrolled voices of its own (`reference-1`).
+///
+/// ```
+/// use kantha_sidecar::{Backend, BackendFailure, DiarizeInput, ReferenceBackend};
+///
+/// let mut backend = ReferenceBackend::default();
+/// assert_eq!(backend.info().voiceprint_name(), "reference-1");
+/// let silence = vec![0_i16; 48_000];
+/// let input = DiarizeInput {
+///     session: 1,
+///     sample_rate: 48_000,
+///     speakers_max: None,
+///     enrolled: &[],
+///     pcm: &silence,
+/// };
+/// assert!(backend.diarize(&input).unwrap().turns.is_empty());
+/// let odd = DiarizeInput { sample_rate: 22_050, ..input };
+/// assert_eq!(backend.diarize(&odd), Err(BackendFailure::Refused));
+/// ```
 pub struct ReferenceBackend {
     settings: ReferenceSettings,
     analyser: Analyser,
@@ -126,17 +158,17 @@ impl Default for ReferenceBackend {
 
 impl Backend for ReferenceBackend {
     fn info(&self) -> BackendInfo {
-        BackendInfo {
-            name: REFERENCE_NAME.to_owned(),
-            version: REFERENCE_VERSION,
-            sample_rate: SAMPLE_RATE,
-            identifies: true,
-        }
+        let mut info = BackendInfo::new(REFERENCE_NAME, REFERENCE_VERSION);
+        // 0: it takes several rates, those of REFERENCE_SAMPLE_RATES.
+        info.sample_rate = 0;
+        info.identifies = true;
+        info.enrolls = true;
+        info
     }
 
     fn diarize(&mut self, input: &DiarizeInput<'_>) -> Result<Found, BackendFailure> {
-        refuse(input.pcm, input.sample_rate)?;
-        let (windows, regions) = self.windows_of(input.pcm);
+        let sound = working_sound(input.pcm, input.sample_rate)?;
+        let (windows, regions) = self.windows_of(&sound);
         if windows.len() > WINDOWS_MAX {
             return Err(BackendFailure::Refused);
         }
@@ -171,13 +203,14 @@ impl Backend for ReferenceBackend {
         let labels =
             self.sessions
                 .labels(input.session, &clusters, self.settings.session_threshold);
-        let grouped = group(&windows, &local, &regions, input.pcm.len());
-        Ok(self.found(&grouped, (&labels, &centroids), input.enrolled))
+        let grouped = group(&windows, &local, &regions, sound.len());
+        let found = self.found(&grouped, (&labels, &centroids), input.enrolled);
+        Ok(on_clip_samples(found, input.sample_rate, input.pcm.len()))
     }
 
     fn enroll(&mut self, pcm: &[i16], sample_rate: u32) -> Result<Measured, BackendFailure> {
-        refuse(pcm, sample_rate)?;
-        let (windows, regions) = self.windows_of(pcm);
+        let sound = working_sound(pcm, sample_rate)?;
+        let (windows, regions) = self.windows_of(&sound);
         let voiced: usize = regions.iter().map(std::ops::Range::len).sum();
         if voiced < self.settings.enroll_frames_min || windows.is_empty() {
             return Err(BackendFailure::TooLittleSpeech);
@@ -231,12 +264,58 @@ impl ReferenceBackend {
     }
 }
 
-/// Refuses a clip the backend does not take: empty, too long, or at another sample rate.
-fn refuse(pcm: &[i16], sample_rate: u32) -> Result<(), BackendFailure> {
-    if pcm.is_empty() || pcm.len() > CLIP_SAMPLES_MAX || sample_rate != SAMPLE_RATE {
+/// The clip at 16 kHz (borrowed when it is already); refused when empty, longer than
+/// [`CLIP_SAMPLES_MAX`] at 16 kHz, or at a rate the backend does not take.
+fn working_sound(pcm: &[i16], sample_rate: u32) -> Result<Cow<'_, [i16]>, BackendFailure> {
+    let longest = u64::try_from(CLIP_SAMPLES_MAX)
+        .unwrap_or(u64::MAX)
+        .saturating_mul(u64::from(sample_rate))
+        .checked_div(u64::from(WORKING_RATE))
+        .unwrap_or(0);
+    let length = u64::try_from(pcm.len()).unwrap_or(u64::MAX);
+    if pcm.is_empty() || length > longest || !REFERENCE_SAMPLE_RATES.contains(&sample_rate) {
         return Err(BackendFailure::Refused);
     }
-    Ok(())
+    if sample_rate == WORKING_RATE {
+        return Ok(Cow::Borrowed(pcm));
+    }
+    let resampler = Resampler::new(sample_rate).ok_or(BackendFailure::Refused)?;
+    Ok(Cow::Owned(resampler.apply(pcm)))
+}
+
+/// Turns and matches found at 16 kHz, put on the samples of a clip of `samples` at
+/// `sample_rate`: a start rounded down, an end rounded up and kept inside the clip, so every
+/// turn keeps at least one sample.
+fn on_clip_samples(found: Found, sample_rate: u32, samples: usize) -> Found {
+    if sample_rate == WORKING_RATE {
+        return found;
+    }
+    let last = u64::try_from(samples).unwrap_or(u64::MAX);
+    let place = |start: u64, end: u64| {
+        let start = rescale(start, sample_rate, false).min(last.saturating_sub(1));
+        let end = rescale(end, sample_rate, true).clamp(start.saturating_add(1), last);
+        (start, end)
+    };
+    let mut placed = found;
+    for turn in &mut placed.turns {
+        (turn.start, turn.end) = place(turn.start, turn.end);
+    }
+    for seen in &mut placed.matches {
+        (seen.start, seen.end) = place(seen.start, seen.end);
+    }
+    placed
+}
+
+/// A sample at 16 kHz as a sample at `sample_rate`, rounded down or up.
+fn rescale(sample: u64, sample_rate: u32, up: bool) -> u64 {
+    let scaled = u128::from(sample).saturating_mul(u128::from(sample_rate));
+    let working = u128::from(WORKING_RATE);
+    let rounded = if up {
+        scaled.saturating_add(working.saturating_sub(1))
+    } else {
+        scaled
+    };
+    u64::try_from(rounded.checked_div(working).unwrap_or(0)).unwrap_or(u64::MAX)
 }
 
 /// The mean embedding and window count of each local cluster, by cluster number.
