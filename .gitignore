@@ -1,3 +1,6 @@
 target/
 *.wav
 .env
+site/_site/
+site/pkg/
+site/docs/

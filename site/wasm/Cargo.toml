@@ -1,0 +1,48 @@
+[package]
+name = "kantha-lab"
+description = "The Kantha lab's bridge to the browser: the reference backend, the resolver, attribution and DER of the Kantha crates, as WebAssembly with JSON in and out. Also the native tool that makes the lab's synthesized play and checks it on the build machine."
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT"
+publish = false
+
+# Its own workspace: the lab's tool chain (wasm-bindgen, serde) stays out of the library's
+# lock file, which has no dependency at all.
+[workspace]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+kantha-core = { path = "../../crates/kantha-core" }
+kantha-proto = { path = "../../crates/kantha-proto" }
+kantha-sidecar = { path = "../../crates/kantha-sidecar" }
+# The bridge to JavaScript: exports, strings, typed arrays and thrown errors.
+wasm-bindgen = "=0.2.130"
+# JSON between the page and the crates.
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+
+# The reference backend is whole-number signal work in loops; the native tool runs it on the
+# whole play.
+[profile.dev]
+opt-level = 2
+
+[lints.rust]
+unsafe_code = "deny"
+unused_must_use = "deny"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+indexing_slicing = "deny"
+arithmetic_side_effects = "deny"
+as_conversions = "deny"
+float_arithmetic = "deny"
