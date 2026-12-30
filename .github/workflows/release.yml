@@ -1,0 +1,164 @@
+name: Release
+
+# Publishes a tagged version: the crates to crates.io in dependency order, then a GitHub Release
+# with the version's CHANGELOG notes and the sidecar binaries for Linux x86_64 and aarch64.
+# Needs the repository secret CARGO_REGISTRY_TOKEN (crates.io), which the owner sets.
+# A crate whose version is already on crates.io is skipped, so a release that stopped halfway can
+# be run again. A test build (a tag with a hyphen, e.g. v1.1.0-rc.1) is never published to
+# crates.io; its GitHub Release is marked a pre-release.
+# A manual run is allowed only on a tag: every job is skipped on a branch.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          components: clippy, rustfmt
+      - name: The tag names the workspace's version
+        run: |
+          set -eu
+          version=$(cargo metadata --no-deps --format-version 1 \
+            | jq -r '.packages[] | select(.name == "kantha-core") | .version')
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "tag $GITHUB_REF_NAME does not name the workspace version $version" >&2
+            exit 1
+          fi
+      - name: Code standard, clippy and tests
+        run: cargo xtask check
+      - name: Same in, same out
+        run: cargo xtask same
+
+  crates:
+    needs: check
+    timeout-minutes: 90
+    # A test build (a tag with a hyphen) is never published as crates: only final releases are.
+    if: startsWith(github.ref, 'refs/tags/') && !contains(github.ref_name, '-')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+      - name: Publish in dependency order
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: |
+          set -eu
+          for crate in kantha-core kantha-proto kantha-client kantha-sidecar; do
+            version=$(cargo metadata --no-deps --format-version 1 \
+              | jq -r --arg name "$crate" '.packages[] | select(.name == $name) | .version')
+            status=$(curl -s -o /dev/null -w '%{http_code}' -A "symlab-kantha-release" \
+              "https://crates.io/api/v1/crates/$crate/$version")
+            if [ "$status" = "200" ]; then
+              echo "$crate $version is already published; skipped"
+              continue
+            fi
+            # crates.io lets a new crate name through in a burst of 5, then one every 10 minutes:
+            # when it says too many, wait and try the same crate again.
+            tries=0
+            until cargo publish -p "$crate" --locked 2>publish.err; do
+              cat publish.err >&2
+              if grep -qiE "too many|429|rate limit" publish.err && [ "$tries" -lt 6 ]; then
+                tries=$((tries + 1))
+                echo "crates.io limits new crates; waiting 11 minutes (try $tries of 6)"
+                sleep 660
+              else
+                exit 1
+              fi
+            done
+            rm -f publish.err
+          done
+
+  # The sidecar binary, built in release mode for each Linux architecture. aarch64 is built on
+  # an x86_64 runner with the distribution's cross linker; it is not run here.
+  sidecar:
+    needs: check
+    if: startsWith(github.ref, 'refs/tags/')
+    name: sidecar (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - { target: x86_64-unknown-linux-gnu, package: "" }
+          - { target: aarch64-unknown-linux-gnu, package: gcc-aarch64-linux-gnu }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: Cross linker
+        if: matrix.package != ''
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ${{ matrix.package }}
+      - name: Build
+        env:
+          CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER: aarch64-linux-gnu-gcc
+        run: cargo build --release --locked -p kantha-sidecar --bin kantha-sidecar --target ${{ matrix.target }}
+      - name: Package
+        run: |
+          set -eu
+          name="kantha-sidecar-$GITHUB_REF_NAME-${{ matrix.target }}"
+          mkdir "$name"
+          cp "target/${{ matrix.target }}/release/kantha-sidecar" LICENSE README.md "$name/"
+          tar -czf "$name.tar.gz" "$name"
+          sha256sum "$name.tar.gz" > "$name.tar.gz.sha256"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sidecar-${{ matrix.target }}
+          path: kantha-sidecar-*.tar.gz*
+          if-no-files-found: error
+
+  # After the crates for a final release, on its own for a test build (crates skipped).
+  github-release:
+    needs: [crates, sidecar]
+    if: >-
+      always() && startsWith(github.ref, 'refs/tags/') && needs.sidecar.result == 'success' &&
+      (needs.crates.result == 'success' ||
+       (needs.crates.result == 'skipped' && contains(github.ref_name, '-')))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: sidecar-*
+          path: dist
+          merge-multiple: true
+      - name: Notes from the CHANGELOG
+        run: |
+          set -eu
+          version="${GITHUB_REF_NAME#v}"
+          # The section of this version: from its heading to the next version's.
+          awk -v version="$version" '
+            /^## \[/ { if (keep) exit; keep = index($0, "## [" version "]") == 1; next }
+            keep' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then
+            echo "CHANGELOG.md has no section for $version" >&2
+            exit 1
+          fi
+      - name: Create the release, or add to it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          prerelease=""
+          case "$GITHUB_REF_NAME" in *-*) prerelease="--prerelease" ;; esac
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/* --title "Kantha $GITHUB_REF_NAME" \
+              --notes-file notes.md --verify-tag $prerelease
+          fi
