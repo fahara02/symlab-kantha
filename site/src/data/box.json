@@ -1,0 +1,416 @@
+{
+  "collar": 4000,
+  "joinGap": 3200,
+  "machine": "x86_64-linux",
+  "runs": {
+    "enrolled": {
+      "darkSpeaker": 4,
+      "der": {
+        "confusion": 6006,
+        "falseAlarm": 0,
+        "mapping": [
+          [
+            "gale",
+            "S1"
+          ],
+          [
+            "lark",
+            "S4"
+          ],
+          [
+            "vesper",
+            "S3"
+          ]
+        ],
+        "missed": 0,
+        "permille": 15,
+        "scored": 391985
+      },
+      "digest": "3c60f6f37660ec2a",
+      "speakers": [
+        {
+          "enrolled": "gale",
+          "id": 1,
+          "role": null
+        },
+        {
+          "enrolled": null,
+          "id": 2,
+          "role": null
+        },
+        {
+          "enrolled": "vesper",
+          "id": 3,
+          "role": null
+        },
+        {
+          "enrolled": "lark",
+          "id": 4,
+          "role": null
+        }
+      ],
+      "turns": [
+        {
+          "confidence": 933,
+          "end": 61817,
+          "speaker": 1,
+          "start": 11321
+        },
+        {
+          "confidence": 892,
+          "end": 114041,
+          "speaker": 1,
+          "start": 68281
+        },
+        {
+          "confidence": 1000,
+          "end": 123897,
+          "speaker": 2,
+          "start": 114041
+        },
+        {
+          "confidence": 981,
+          "end": 178619,
+          "speaker": 3,
+          "start": 132443
+        },
+        {
+          "confidence": 988,
+          "end": 215259,
+          "speaker": 3,
+          "start": 183323
+        },
+        {
+          "confidence": 963,
+          "end": 236699,
+          "speaker": 3,
+          "start": 220603
+        },
+        {
+          "confidence": 986,
+          "end": 261993,
+          "speaker": 4,
+          "start": 245097
+        },
+        {
+          "confidence": 991,
+          "end": 290153,
+          "speaker": 4,
+          "start": 266857
+        },
+        {
+          "confidence": 991,
+          "end": 314953,
+          "speaker": 4,
+          "start": 295017
+        },
+        {
+          "confidence": 955,
+          "end": 343830,
+          "speaker": 1,
+          "start": 321014
+        },
+        {
+          "confidence": 881,
+          "end": 368534,
+          "speaker": 1,
+          "start": 350614
+        },
+        {
+          "confidence": 988,
+          "end": 393750,
+          "speaker": 4,
+          "start": 368534
+        },
+        {
+          "confidence": 970,
+          "end": 412374,
+          "speaker": 4,
+          "start": 398454
+        },
+        {
+          "confidence": 940,
+          "end": 433430,
+          "speaker": 3,
+          "start": 412374
+        },
+        {
+          "confidence": 882,
+          "end": 455620,
+          "speaker": 1,
+          "start": 441764
+        },
+        {
+          "confidence": 924,
+          "end": 512580,
+          "speaker": 1,
+          "start": 462564
+        },
+        {
+          "confidence": 919,
+          "end": 548139,
+          "speaker": 1,
+          "start": 536843
+        },
+        {
+          "confidence": 962,
+          "end": 584939,
+          "speaker": 1,
+          "start": 555883
+        },
+        {
+          "confidence": 995,
+          "end": 616984,
+          "speaker": 4,
+          "start": 599288
+        },
+        {
+          "confidence": 987,
+          "end": 631864,
+          "speaker": 4,
+          "start": 621688
+        },
+        {
+          "confidence": 1000,
+          "end": 668532,
+          "speaker": 1,
+          "start": 652916
+        },
+        {
+          "confidence": 966,
+          "end": 702774,
+          "speaker": 3,
+          "start": 676854
+        },
+        {
+          "confidence": 991,
+          "end": 721270,
+          "speaker": 4,
+          "start": 702774
+        },
+        {
+          "confidence": 986,
+          "end": 756902,
+          "speaker": 1,
+          "start": 729766
+        },
+        {
+          "confidence": 891,
+          "end": 785222,
+          "speaker": 1,
+          "start": 763366
+        }
+      ]
+    },
+    "plain": {
+      "darkSpeaker": 5,
+      "der": {
+        "confusion": 86926,
+        "falseAlarm": 0,
+        "mapping": [
+          [
+            "gale",
+            "S2"
+          ],
+          [
+            "lark",
+            "S5"
+          ],
+          [
+            "vesper",
+            "S4"
+          ]
+        ],
+        "missed": 0,
+        "permille": 222,
+        "scored": 391985
+      },
+      "digest": "3a09f42246b24081",
+      "speakers": [
+        {
+          "enrolled": null,
+          "id": 1,
+          "role": null
+        },
+        {
+          "enrolled": null,
+          "id": 2,
+          "role": null
+        },
+        {
+          "enrolled": null,
+          "id": 3,
+          "role": null
+        },
+        {
+          "enrolled": null,
+          "id": 4,
+          "role": null
+        },
+        {
+          "enrolled": null,
+          "id": 5,
+          "role": null
+        }
+      ],
+      "turns": [
+        {
+          "confidence": 949,
+          "end": 61817,
+          "speaker": 1,
+          "start": 11321
+        },
+        {
+          "confidence": 951,
+          "end": 106201,
+          "speaker": 2,
+          "start": 68281
+        },
+        {
+          "confidence": 926,
+          "end": 114041,
+          "speaker": 1,
+          "start": 106201
+        },
+        {
+          "confidence": 1000,
+          "end": 123897,
+          "speaker": 3,
+          "start": 114041
+        },
+        {
+          "confidence": 961,
+          "end": 178619,
+          "speaker": 4,
+          "start": 132443
+        },
+        {
+          "confidence": 978,
+          "end": 215259,
+          "speaker": 4,
+          "start": 183323
+        },
+        {
+          "confidence": 965,
+          "end": 236699,
+          "speaker": 4,
+          "start": 220603
+        },
+        {
+          "confidence": 991,
+          "end": 261993,
+          "speaker": 5,
+          "start": 245097
+        },
+        {
+          "confidence": 997,
+          "end": 290153,
+          "speaker": 5,
+          "start": 266857
+        },
+        {
+          "confidence": 993,
+          "end": 314953,
+          "speaker": 5,
+          "start": 295017
+        },
+        {
+          "confidence": 932,
+          "end": 343830,
+          "speaker": 2,
+          "start": 321014
+        },
+        {
+          "confidence": 881,
+          "end": 368534,
+          "speaker": 2,
+          "start": 350614
+        },
+        {
+          "confidence": 992,
+          "end": 393750,
+          "speaker": 5,
+          "start": 368534
+        },
+        {
+          "confidence": 982,
+          "end": 412374,
+          "speaker": 5,
+          "start": 398454
+        },
+        {
+          "confidence": 944,
+          "end": 433430,
+          "speaker": 4,
+          "start": 412374
+        },
+        {
+          "confidence": 891,
+          "end": 455620,
+          "speaker": 2,
+          "start": 441764
+        },
+        {
+          "confidence": 968,
+          "end": 512580,
+          "speaker": 2,
+          "start": 462564
+        },
+        {
+          "confidence": 919,
+          "end": 548139,
+          "speaker": 1,
+          "start": 536843
+        },
+        {
+          "confidence": 976,
+          "end": 584939,
+          "speaker": 1,
+          "start": 555883
+        },
+        {
+          "confidence": 997,
+          "end": 616984,
+          "speaker": 5,
+          "start": 599288
+        },
+        {
+          "confidence": 995,
+          "end": 631864,
+          "speaker": 5,
+          "start": 621688
+        },
+        {
+          "confidence": 1000,
+          "end": 668532,
+          "speaker": 1,
+          "start": 652916
+        },
+        {
+          "confidence": 981,
+          "end": 702774,
+          "speaker": 4,
+          "start": 676854
+        },
+        {
+          "confidence": 990,
+          "end": 721270,
+          "speaker": 5,
+          "start": 702774
+        },
+        {
+          "confidence": 950,
+          "end": 756902,
+          "speaker": 2,
+          "start": 729766
+        },
+        {
+          "confidence": 964,
+          "end": 785222,
+          "speaker": 2,
+          "start": 763366
+        }
+      ]
+    }
+  }
+}

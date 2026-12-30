@@ -5,3 +5,6 @@ fuzz/target/
 fuzz/corpus/
 fuzz/artifacts/
 fuzz/coverage/
+site/_site/
+site/pkg/
+site/docs/

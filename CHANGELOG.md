@@ -4,6 +4,15 @@ All notable changes to Symlab Kantha are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- The lab, *Somebody Spoke in the Dark* (`site/`), published with the documents on GitHub Pages: a radio play for
+  three synthesized voices, diarized live in the browser by the reference backend and the resolver as WebAssembly
+  (`site/wasm`, a crate of its own outside the workspace), with voiceprints from audition reels, host buttons, a
+  stand-in recogniser's labels and DER against the script; a headless-browser test on the build machine.
+
 ## [0.1.0-rc.1] - 2026-12-31
 
 The first release candidate.

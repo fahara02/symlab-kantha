@@ -1,0 +1,492 @@
+{
+  "collar": 4000,
+  "dark": {
+    "end": 639636,
+    "start": 527403
+  },
+  "joinGap": 3200,
+  "length": 801515,
+  "lines": [
+    {
+      "dark": false,
+      "end": 123742,
+      "part": 0,
+      "spans": [
+        [
+          11481,
+          61576
+        ],
+        [
+          68532,
+          123742
+        ]
+      ],
+      "start": 11481,
+      "text": "The clock in the hall stopped at ten past eleven. Nobody leaves this room until I know who stopped it.",
+      "who": "gale"
+    },
+    {
+      "dark": false,
+      "end": 236287,
+      "part": 1,
+      "spans": [
+        [
+          132603,
+          176723
+        ],
+        [
+          183551,
+          214579
+        ],
+        [
+          220709,
+          236287
+        ]
+      ],
+      "start": 132603,
+      "text": "Then we shall be here all night, Inspector. I was at the piano until eleven. Ask Miss Lark.",
+      "who": "vesper"
+    },
+    {
+      "dark": false,
+      "end": 314768,
+      "part": 2,
+      "spans": [
+        [
+          245257,
+          261879
+        ],
+        [
+          267071,
+          289930
+        ],
+        [
+          295190,
+          314768
+        ]
+      ],
+      "start": 245257,
+      "text": "She was, sir. I turned the pages for her. Then I went up to bed.",
+      "who": "lark"
+    },
+    {
+      "dark": false,
+      "end": 366080,
+      "part": 3,
+      "spans": [
+        [
+          321174,
+          343698
+        ],
+        [
+          350867,
+          366080
+        ]
+      ],
+      "start": 321174,
+      "text": "And the key to the clock? Who keeps it?",
+      "who": "gale"
+    },
+    {
+      "dark": false,
+      "end": 416679,
+      "part": 3,
+      "spans": [
+        [
+          368337,
+          393551
+        ],
+        [
+          398591,
+          416679
+        ]
+      ],
+      "start": 368337,
+      "text": "It hangs on a hook by the door. Anyone could take it.",
+      "who": "lark"
+    },
+    {
+      "dark": false,
+      "end": 432338,
+      "part": 3,
+      "spans": [
+        [
+          417649,
+          432338
+        ]
+      ],
+      "start": 417649,
+      "text": "Anyone at all.",
+      "who": "vesper"
+    },
+    {
+      "dark": false,
+      "end": 512383,
+      "part": 4,
+      "spans": [
+        [
+          441924,
+          455427
+        ],
+        [
+          462690,
+          512383
+        ]
+      ],
+      "start": 441924,
+      "text": "Anyone could. But only one of you knew the clock would give you away.",
+      "who": "gale"
+    },
+    {
+      "dark": true,
+      "end": 584712,
+      "part": 5,
+      "spans": [
+        [
+          537003,
+          548014
+        ],
+        [
+          556003,
+          584712
+        ]
+      ],
+      "start": 537003,
+      "text": "The lights! Stay exactly where you are.",
+      "who": "gale"
+    },
+    {
+      "dark": true,
+      "end": 631636,
+      "part": 6,
+      "spans": [
+        [
+          599448,
+          616774
+        ],
+        [
+          621812,
+          631636
+        ]
+      ],
+      "start": 599448,
+      "text": "I stopped the clock. I had to.",
+      "who": "lark"
+    },
+    {
+      "dark": false,
+      "end": 668341,
+      "part": 7,
+      "spans": [
+        [
+          653076,
+          668341
+        ]
+      ],
+      "start": 653076,
+      "text": "Who said that?",
+      "who": "gale"
+    },
+    {
+      "dark": false,
+      "end": 701281,
+      "part": 8,
+      "spans": [
+        [
+          677014,
+          701281
+        ]
+      ],
+      "start": 677014,
+      "text": "Not I, Inspector.",
+      "who": "vesper"
+    },
+    {
+      "dark": false,
+      "end": 721024,
+      "part": 8,
+      "spans": [
+        [
+          705737,
+          721024
+        ]
+      ],
+      "start": 705737,
+      "text": "Nor I, sir.",
+      "who": "lark"
+    },
+    {
+      "dark": false,
+      "end": 785121,
+      "part": 9,
+      "spans": [
+        [
+          729926,
+          756684
+        ],
+        [
+          763597,
+          785121
+        ]
+      ],
+      "start": 729926,
+      "text": "Then the tape will tell us. It heard every word.",
+      "who": "gale"
+    }
+  ],
+  "note": "A radio play in one act for three synthesized voices. Every voice is espeak-ng, a formant synthesizer, given its own microphone colour by sox: no person was recorded, not even to train it.",
+  "parts": [
+    {
+      "length": 117061,
+      "lines": [
+        0
+      ],
+      "number": 0,
+      "start": 9081
+    },
+    {
+      "length": 108484,
+      "lines": [
+        1
+      ],
+      "number": 1,
+      "start": 130203
+    },
+    {
+      "length": 74311,
+      "lines": [
+        2
+      ],
+      "number": 2,
+      "start": 242857
+    },
+    {
+      "length": 115964,
+      "lines": [
+        3,
+        4,
+        5
+      ],
+      "number": 3,
+      "start": 318774
+    },
+    {
+      "length": 75259,
+      "lines": [
+        6
+      ],
+      "number": 4,
+      "start": 439524
+    },
+    {
+      "length": 52509,
+      "lines": [
+        7
+      ],
+      "number": 5,
+      "start": 534603
+    },
+    {
+      "length": 36988,
+      "lines": [
+        8
+      ],
+      "number": 6,
+      "start": 597048
+    },
+    {
+      "length": 20065,
+      "lines": [
+        9
+      ],
+      "number": 7,
+      "start": 650676
+    },
+    {
+      "length": 48810,
+      "lines": [
+        10,
+        11
+      ],
+      "number": 8,
+      "start": 674614
+    },
+    {
+      "length": 59995,
+      "lines": [
+        12
+      ],
+      "number": 9,
+      "start": 727526
+    }
+  ],
+  "recogniser": [
+    {
+      "scope": 0,
+      "turns": [
+        {
+          "confidence": 700,
+          "end": 124800,
+          "label": "A",
+          "start": 11200
+        }
+      ]
+    },
+    {
+      "scope": 1,
+      "turns": [
+        {
+          "confidence": 700,
+          "end": 236800,
+          "label": "B",
+          "start": 131200
+        }
+      ]
+    },
+    {
+      "scope": 2,
+      "turns": [
+        {
+          "confidence": 700,
+          "end": 315200,
+          "label": "B",
+          "start": 244800
+        }
+      ]
+    },
+    {
+      "scope": 3,
+      "turns": [
+        {
+          "confidence": 700,
+          "end": 366400,
+          "label": "A",
+          "start": 320000
+        },
+        {
+          "confidence": 700,
+          "end": 417600,
+          "label": "B",
+          "start": 368000
+        },
+        {
+          "confidence": 700,
+          "end": 433600,
+          "label": "B",
+          "start": 417600
+        }
+      ]
+    },
+    {
+      "scope": 4,
+      "turns": [
+        {
+          "confidence": 700,
+          "end": 513600,
+          "label": "A",
+          "start": 441600
+        }
+      ]
+    },
+    {
+      "scope": 5,
+      "turns": [
+        {
+          "confidence": 700,
+          "end": 585600,
+          "label": "A",
+          "start": 536000
+        }
+      ]
+    },
+    {
+      "scope": 6,
+      "turns": [
+        {
+          "confidence": 700,
+          "end": 632000,
+          "label": "B",
+          "start": 598400
+        }
+      ]
+    },
+    {
+      "scope": 7,
+      "turns": [
+        {
+          "confidence": 700,
+          "end": 668800,
+          "label": "A",
+          "start": 652800
+        }
+      ]
+    },
+    {
+      "scope": 8,
+      "turns": [
+        {
+          "confidence": 700,
+          "end": 702400,
+          "label": "B",
+          "start": 676800
+        },
+        {
+          "confidence": 700,
+          "end": 721600,
+          "label": "B",
+          "start": 705600
+        }
+      ]
+    },
+    {
+      "scope": 9,
+      "turns": [
+        {
+          "confidence": 700,
+          "end": 785600,
+          "label": "A",
+          "start": 729600
+        }
+      ]
+    }
+  ],
+  "reels": {
+    "gale": {
+      "file": "reel-gale.adpcm",
+      "length": 94408,
+      "text": "Gale. I play the inspector. I have read the whole script, and I like the ending."
+    },
+    "lark": {
+      "file": "reel-lark.adpcm",
+      "length": 81849,
+      "text": "Lark. I play the companion. I have very few lines, but every one of them matters."
+    },
+    "vesper": {
+      "file": "reel-vesper.adpcm",
+      "length": 93420,
+      "text": "Vesper. I play the lady of the house. I always wear the pearls, even on the radio."
+    }
+  },
+  "sampleRate": 16000,
+  "title": "The Clock at Hollow End",
+  "voices": {
+    "gale": {
+      "espeak": "en-gb+m2",
+      "name": "Inspector Gale",
+      "pitch": 40,
+      "speed": 140
+    },
+    "lark": {
+      "espeak": "en-gb+f4",
+      "name": "Miss Lark",
+      "pitch": 88,
+      "speed": 170
+    },
+    "vesper": {
+      "espeak": "en-us+f3",
+      "name": "Lady Vesper",
+      "pitch": 50,
+      "speed": 150
+    }
+  }
+}
