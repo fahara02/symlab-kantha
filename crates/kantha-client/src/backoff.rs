@@ -4,8 +4,20 @@
 
 use std::time::{Duration, Instant};
 
-/// How a sidecar is supervised.
+/// How a sidecar is supervised. `non_exhaustive`: start from [`Supervision::default`] and change
+/// what you need.
+///
+/// ```
+/// use std::time::Duration;
+/// use kantha_client::Supervision;
+///
+/// let mut supervision = Supervision::default();
+/// supervision.queue_max = 4;
+/// supervision.health_every = Duration::from_secs(10);
+/// assert_eq!(supervision.backoff_first, Duration::from_millis(200));
+/// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Supervision {
     /// Time a sidecar has from its start to ready: loading its backend.
     pub start_budget: Duration,

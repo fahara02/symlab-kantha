@@ -20,8 +20,18 @@ const READ_AHEAD_MAX: usize = 4;
 /// and a health check may be on their way at once.
 const WRITE_AHEAD_MAX: usize = 4;
 
-/// How to start a sidecar.
+/// How to start a sidecar. `non_exhaustive`: make it with [`SidecarCommand::new`] and change the
+/// fields you need.
+///
+/// ```
+/// use kantha_client::SidecarCommand;
+///
+/// let mut command = SidecarCommand::new("kantha-sidecar", &["--queue", "8"]);
+/// command.show_errors = true;
+/// assert_eq!(command.arguments.len(), 2);
+/// ```
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct SidecarCommand {
     /// The sidecar program, such as the path of `kantha-sidecar`.
     pub program: PathBuf,

@@ -29,16 +29,16 @@ const FAKE: &str = env!("CARGO_BIN_EXE_kantha-fake-sidecar");
 static SECOND: [i16; 16_000] = [100; 16_000];
 
 fn quick() -> Supervision {
-    Supervision {
-        start_budget: Duration::from_secs(5),
-        backoff_first: Duration::from_millis(300),
-        backoff_max: Duration::from_secs(2),
-        stable_after: Duration::from_secs(60),
-        queue_max: 2,
-        health_every: Duration::from_secs(30),
-        health_budget: Duration::from_millis(200),
-        stop_grace: Duration::from_millis(100),
-    }
+    let mut supervision = Supervision::default();
+    supervision.start_budget = Duration::from_secs(5);
+    supervision.backoff_first = Duration::from_millis(300);
+    supervision.backoff_max = Duration::from_secs(2);
+    supervision.stable_after = Duration::from_secs(60);
+    supervision.queue_max = 2;
+    supervision.health_every = Duration::from_secs(30);
+    supervision.health_budget = Duration::from_millis(200);
+    supervision.stop_grace = Duration::from_millis(100);
+    supervision
 }
 
 fn fake(arguments: &[&str], supervision: Supervision) -> Sidecar {
@@ -73,12 +73,8 @@ fn an_echoing_sidecar_keeps_the_contract_and_turns_come_on_the_dictations_clock(
     let found = sidecar.diarize(&request(2_000)).unwrap();
     assert_eq!((found.turns[0].start, found.turns[0].end), (32_000, 48_000));
     assert_eq!(found.turns[0].label.as_str(), "s1");
-    let input = ContractInput {
-        sound: SECOND.to_vec(),
-        sample_rate: 16_000,
-        start: 32_000,
-        budget: Duration::from_secs(3),
-    };
+    let mut input = ContractInput::new(SECOND.to_vec(), 16_000, Duration::from_secs(3));
+    input.start = 32_000;
     assert_eq!(check(&sidecar, &input), Ok(()));
     let voice = sidecar
         .enroll(&EnrollRequest::new(&SECOND, 16_000, Duration::from_secs(2)))
@@ -185,12 +181,10 @@ fn a_full_queue_answers_busy_at_once() {
 // covers: REQ-KANTHA-037
 #[test]
 fn a_sidecar_that_misses_health_checks_is_replaced() {
-    let supervision = Supervision {
-        health_every: Duration::from_millis(100),
-        health_budget: Duration::from_millis(100),
-        backoff_first: Duration::from_millis(50),
-        ..quick()
-    };
+    let mut supervision = quick();
+    supervision.health_every = Duration::from_millis(100);
+    supervision.health_budget = Duration::from_millis(100);
+    supervision.backoff_first = Duration::from_millis(50);
     let sidecar = fake(&["no-health"], supervision);
     assert!(sidecar.wait_ready(Duration::from_secs(5)));
     thread::sleep(Duration::from_millis(800));
@@ -202,12 +196,7 @@ fn a_sidecar_that_misses_health_checks_is_replaced() {
 // covers: REQ-KANTHA-039
 #[test]
 fn no_diarizer_keeps_the_contract_by_being_unavailable() {
-    let input = ContractInput {
-        sound: SECOND.to_vec(),
-        sample_rate: 16_000,
-        start: 0,
-        budget: Duration::from_secs(1),
-    };
+    let input = ContractInput::new(SECOND.to_vec(), 16_000, Duration::from_secs(1));
     assert_eq!(check(&NoDiarizer, &input), Ok(()));
     let enroll = EnrollRequest::new(&SECOND, 16_000, Duration::from_secs(1));
     assert_eq!(NoDiarizer.enroll(&enroll), Err(DiarizeFailure::Unavailable));

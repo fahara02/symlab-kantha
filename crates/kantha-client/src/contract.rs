@@ -9,8 +9,9 @@ use crate::sidecar::DEADLINE_SLACK;
 /// The budget of the call that checks the deadline: too short for any real work.
 const TINY_BUDGET: Duration = Duration::from_millis(1);
 
-/// What the suite is run on.
+/// What the suite is run on. `non_exhaustive`: make it with [`ContractInput::new`].
 #[derive(Clone, Debug)]
+#[non_exhaustive]
 pub struct ContractInput {
     /// A clip with speech in it.
     pub sound: Vec<i16>,
@@ -20,6 +21,20 @@ pub struct ContractInput {
     pub start: u64,
     /// The budget of the normal call.
     pub budget: Duration,
+}
+
+impl ContractInput {
+    /// A clip with speech in it at `sample_rate`, starting at sample 0 of the dictation's clock,
+    /// with `budget` for the normal call.
+    #[must_use]
+    pub const fn new(sound: Vec<i16>, sample_rate: u32, budget: Duration) -> ContractInput {
+        ContractInput {
+            sound,
+            sample_rate,
+            start: 0,
+            budget,
+        }
+    }
 }
 
 /// A rule of the contract that the diarizer broke.
@@ -38,6 +53,15 @@ pub enum ContractBreach {
 
 /// Runs the suite: the empty clip, the deadline, turns within the clip, and recovery after a
 /// failure. A diarizer that is unavailable passes every rule it can.
+///
+/// ```
+/// use std::time::Duration;
+/// use kantha_client::NoDiarizer;
+/// use kantha_client::contract::{ContractInput, check};
+///
+/// let input = ContractInput::new(vec![100; 16_000], 16_000, Duration::from_secs(1));
+/// assert_eq!(check(&NoDiarizer, &input), Ok(()));
+/// ```
 ///
 /// # Errors
 ///

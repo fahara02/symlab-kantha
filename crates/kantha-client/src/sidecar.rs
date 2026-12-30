@@ -24,6 +24,22 @@ const READY_POLL: Duration = Duration::from_millis(5);
 
 /// A supervised sidecar. See the module comment. Dropping it stops the sidecar, after the job in
 /// hand (bounded by that job's budget).
+///
+/// ```no_run
+/// use std::time::Duration;
+/// use kantha_client::{DiarizeRequest, Diarizer, Sidecar, SidecarCommand, Supervision};
+///
+/// let command = SidecarCommand::new("kantha-sidecar", &[]);
+/// let sidecar = Sidecar::start(command, Supervision::default());
+/// let sound = vec![0_i16; 16_000];
+/// let mut request = DiarizeRequest::new(&sound, 16_000, 7, Duration::from_secs(2));
+/// request.start = 48_000; // where the clip stands on the dictation's clock
+/// match sidecar.diarize(&request) {
+///     Ok(found) => println!("{} turns", found.turns.len()),
+///     Err(failure) => println!("no turns from Kantha: {failure}"), // never waits past the budget
+/// }
+/// sidecar.end_session(7);
+/// ```
 pub struct Sidecar {
     jobs: Option<SyncSender<Job>>,
     shared: Arc<Shared>,
