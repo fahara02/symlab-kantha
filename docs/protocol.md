@@ -48,7 +48,7 @@ Each body holds its fields in the order listed.
 
 | Kind | Name | Direction | Body |
 |---|---|---|---|
-| 1 | Ready | sidecar → hub | backend text, version `u32`, abilities `u8` (1 diarize, 2 enroll, 4 identify), sample rate `u32` (0 for any), queue `u32` |
+| 1 | Ready | sidecar → hub | backend text, version `u32`, abilities `u8` (1 diarize, 2 enroll, 4 identify), sample rate `u32` (0 for several), queue `u32` |
 | 2 | Health | hub → sidecar | id `u64` |
 | 3 | Healthy | sidecar → hub | id `u64`, sessions held `u32` |
 | 4 | Diarize | hub → sidecar | id `u64`, session `u64`, budget ms `u32`, sample rate `u32`, most speakers `u32` (0 unknown), enrolled list (each: enrolled id text, backend text, values samples), sound samples |
@@ -59,8 +59,14 @@ Each body holds its fields in the order listed.
 | 9 | Failed | sidecar → hub | id `u64`, reason `u8`: 1 refused, 2 error, 3 busy, 4 expired, 5 too little speech |
 | 10 | Stop | hub → sidecar | empty |
 
-- **Times** in Diarized are samples from the first sample of the job's sound; the hub moves them onto
-  the dictation's clock. Every turn and match has `start < end <= samples in the job`.
+- **Times** in Diarized are samples from the first sample of the job's sound, at the job's own
+  sample rate; the hub moves them onto the dictation's clock. Every turn and match has
+  `start < end <= samples in the job`.
+- **Overlap.** Turns of different labels may overlap: overlapped speech, when the backend hears
+  it. The reference backend never sends overlapping turns; a model backend may.
+- **Sample rate.** Ready's rate is the only one the backend takes, or 0 when it takes several (the
+  reference backend takes 8000, 16000, 44100 and 48000). A job at a rate it does not take is
+  answered `Failed` with reason **refused**.
 - **Labels** are the session's: label 2 is the same speaker in every job of one session. The hub
   names them `s1`, `s2`, ….
 - **Confidence and score** are thousandths, at most 1000.
@@ -102,3 +108,8 @@ it.
 The version byte is 1. A kind or reason tag never changes meaning. A new message, field or reason
 is a new protocol version; both sides refuse a version they do not know. That is why the message
 and reason enums are not `non_exhaustive`: both sides match every kind.
+
+Version 1 is frozen for all of Kantha 1.x (`docs/api-stability.md`): any 1.x hub talks to any
+1.x sidecar. A version 2 would come with `kantha-proto` 2.0.
+
+The decoder and the stream reader are fuzzed (`fuzz/`, target `proto_decode`).

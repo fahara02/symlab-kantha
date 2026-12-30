@@ -12,7 +12,7 @@ readme = "README.md"
 publish = true
 
 [dependencies]
-kantha-core = { path = "../kantha-core", version = "0.1.0-rc.1" }
+kantha-core = { path = "../kantha-core", version = "1.0.0" }
 
 [lints]
 workspace = true

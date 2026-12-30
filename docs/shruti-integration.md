@@ -89,10 +89,9 @@ voice becomes that speaker for the rest of the dictation.
 ```rust
 let reference = kantha_core::parse_rttm(&rttm_text, Some("talk-1"), 16_000)?;
 let hypothesis: Vec<Segment> = turns.iter().map(Segment::from_turn).collect();
-let scored = kantha_core::der(&reference, &hypothesis, DerSettings {
-    collar_samples: 4_000, // 250 ms at 16 kHz
-    skip_overlap: false,
-})?;
+// 250 ms at 16 kHz; overlapped speech is counted for every speaker unless skipped.
+let settings = DerSettings::default().with_collar_samples(4_000);
+let scored = kantha_core::der(&reference, &hypothesis, settings)?;
 scored.permille(); // whole-number thousandths, rounded once, as werPermille
 ```
 

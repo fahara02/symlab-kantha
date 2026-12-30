@@ -8,17 +8,20 @@ diarization from recognisers or its own clustering) into turns of numbered speak
 turns onto a dictation's parts and words, and measures how right they are (DER). The models run in
 a supervised sidecar process behind a Rust trait, never inside the hub.
 
-**Status: 0.1.0-rc.1.** The protocol, the client and the core are meant to last. The reference
-backend is honest and deterministic but simple. It has been tested on synthesized voices only.
+**Status: 1.0.0.** The public API of the four crates and protocol version 1 are stable and
+promised under semver ([docs/api-stability.md](docs/api-stability.md)). The reference backend is
+honest and deterministic but simple; it takes 8, 16, 44.1 and 48 kHz, finds one speaker per
+sample, and has been tested on synthesized voices only. A model plugs in without changing Kantha
+([docs/external-backend.md](docs/external-backend.md)).
 
 ## Crates
 
 | Crate | What it is |
 |---|---|
-| [`kantha-core`](crates/kantha-core) | Pure core: the resolver (host label > voiceprint > provider > own clustering), stable speaker numbers across parts, turns onto parts and words, DER with a collar, RTTM. No dependency. |
+| [`kantha-core`](crates/kantha-core) | Pure core: the resolver (host label > voiceprint > provider > own clustering), stable speaker numbers across parts, overlapped speech when asked for, turns onto parts and words, DER with a collar and overlap, RTTM. No dependency. |
 | [`kantha-proto`](crates/kantha-proto) | The versioned binary protocol between hub and sidecar over stdio ([docs/protocol.md](docs/protocol.md)). |
 | [`kantha-client`](crates/kantha-client) | The `Diarizer` trait and the supervised `Sidecar`: spawn, health checks, restart with backoff, a bounded queue, a deadline on every call, `Unavailable` and `Busy` at once. |
-| [`kantha-sidecar`](crates/kantha-sidecar) | The sidecar binary, the `Backend` trait and the reference backend. |
+| [`kantha-sidecar`](crates/kantha-sidecar) | The sidecar binary, the `Backend` trait, the reference backend (the default), and `ExternalBackend`, which runs a model in a program of your own. |
 
 ## Thirty lines
 
@@ -41,7 +44,7 @@ fn speakers(sound: &[i16], parts: &[Part]) -> Option<()> {
             Ok(found) => vec![ScopedTurns { scope: session, turns: found.turns }],
             Err(_) => Vec::new(),
         };
-        let evidence = Evidence { parts: std::slice::from_ref(part), clusters: &clusters, ..Evidence::default() };
+        let evidence = Evidence::new().with_parts(std::slice::from_ref(part)).with_clusters(&clusters);
         let turns = resolver.resolve(&evidence).ok()?.turns;
         for attributed in attribute_parts(&turns, std::slice::from_ref(part)) {
             let _main_speaker = attributed.speaker; // and attributed.turns, cut to the part
@@ -76,6 +79,8 @@ accuracy (see "Deferred" in [CHANGELOG.md](CHANGELOG.md)).
   once, a full queue `Busy` at once; a crash, hang or broken answer is typed, and the sidecar is
   replaced.
 - **Precedence.** Host label > voiceprint match > provider label > own clustering, at every sample.
+- **Overlap when asked.** With `MergeSettings::keep_overlap`, two speakers that one source hears at
+  once get overlapping turns; DER counts overlapped speech for every speaker, or skips it.
 - **Stable numbers.** A speaker's number never changes within a dictation.
 - **Same in, same out.** Whole numbers in every decision, the reference backend included; the
   same sound gives the same answer byte for byte (`cargo xtask same` prints the digests).
@@ -85,10 +90,13 @@ accuracy (see "Deferred" in [CHANGELOG.md](CHANGELOG.md)).
 ## Documents
 
 - [DESIGN.md](DESIGN.md): why a sidecar, the trust boundary, precedence, the reference backend.
+- [docs/api-stability.md](docs/api-stability.md): what 1.0 promises.
 - [docs/protocol.md](docs/protocol.md): the bytes between hub and sidecar.
+- [docs/external-backend.md](docs/external-backend.md): plugging a model in as a program of your own.
 - [docs/shruti-integration.md](docs/shruti-integration.md): how Shruti would call it.
 - [docs/requirements.md](docs/requirements.md): the numbered requirements and their tests.
 - [CONTRIBUTING.md](CONTRIBUTING.md): the code standard and `cargo xtask check`.
+- [fuzz/README.md](fuzz/README.md): fuzz targets for the protocol decoder and the RTTM reader.
 
 ## Licence
 

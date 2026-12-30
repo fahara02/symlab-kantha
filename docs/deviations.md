@@ -19,5 +19,5 @@ Each deviation is one row of the table below, with its id in the first column.
 | Id | Rule | Where | Reason | Risk |
 |----|------|-------|--------|------|
 
-Kantha 0.1 has no deviation: the reference backend's signal work is whole-number arithmetic, so
-even `clippy::float_arithmetic` holds everywhere.
+Kantha 1.0 has no deviation: the reference backend's signal work, its resampler included, is
+whole-number arithmetic, so even `clippy::float_arithmetic` holds everywhere.

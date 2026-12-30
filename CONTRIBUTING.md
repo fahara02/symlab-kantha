@@ -136,7 +136,7 @@ it.
 
 A deviation is a numbered, reviewed exception to one rule of this standard, listed in
 `docs/deviations.md`. `cargo xtask check` requires every `#[allow(...)]` in library code to carry
-its `DEV-nnn` tag, every tag to be listed, and every listed deviation to be used. Kantha 0.1 has
+its `DEV-nnn` tag, every tag to be listed, and every listed deviation to be used. Kantha 1.0 has
 none.
 
 ## Commits

@@ -38,7 +38,7 @@ When two collide, the higher one wins.
    in the sidecar behind one trait and changes nothing on the hub's side.
 
 Not goals: transcription, separating overlapped voices into separate sound, recognising people
-who did not enrol, keeping recordings, training models.
+who did not enrol, keeping recordings, training models, shipping a model.
 
 ## Why a sidecar
 Speaker models are large native runtimes (ONNX Runtime and the like) with their own threads,
@@ -106,13 +106,20 @@ to be one speaker key, with an origin and a confidence:
    pieces. So every sample has at most one speaker, and overlapping turns are reconciled the same
    way every time. A part with a role gives the role to the speech other evidence found in it, or
    to the whole part when nothing else is known.
+   **Overlap**, when the host asks for it (`MergeSettings::keep_overlap`): the stretch also goes
+   to the other speakers of every *source* (one origin, and for an anonymous label one scope)
+   that agrees with the winner about who it is: the winner's own source, or one with a piece of
+   the winner's speaker there (a label linked to the enrolled voice that won). One recogniser
+   that hears A and B at once is believed, and still is when a voiceprint names A; two requests
+   that disagree about the same samples are not overlap, and the lower one is overruled.
 2. **Link.** An anonymous label whose samples were mostly (more than half) won by one named
    speaker becomes that speaker: the provider's "A" under the interviewer's button is the
    interviewer, and stays so in later parts where no button was pressed.
 3. **Number.** Each speaker gets a number in order of first appearance. A number once given never
    changes: a link that would join two speakers who already have different numbers keeps them
    apart and is counted as a conflict, never renumbered behind the host's back.
-4. **Join** neighbouring turns of one speaker, across a gap of at most `join_gap_samples`.
+4. **Join** neighbouring turns of one speaker, across a gap of at most `join_gap_samples` in which
+   no other speaker spoke.
 
 A call that fails changes nothing. Then turns are put onto Shruti's units: each part gets its turns
 and the speaker of most of it; each word the speaker of the turn it overlaps most, in runs of
@@ -123,13 +130,20 @@ and the speaker of most of it; each word the speaker of the turn it overlaps mos
 false alarm and confusion from the counts of reference and hypothesis speakers and the mapped
 pairs, summed in whole samples, over the scored reference speech. The mapping is the exact
 one-to-one pairing that shares the most samples (dynamic programming over the smaller side's
-subsets, bounded at 12 speakers there). A collar leaves samples around every reference boundary
-out; overlapped speech can be skipped. RTTM references are read into samples with no floating point.
+subsets, bounded at 12 speakers there). Overlapped speech counts every speaker in it, on both
+sides: overlapping hypothesis turns score overlapped reference speech, and a hypothesis with one
+speaker there misses the other. A collar leaves samples around every reference boundary out;
+overlapped reference speech can be skipped (`skip_overlap`). RTTM references are read into
+samples with no floating point; the RTTM reader and the protocol decoder are fuzzed (`fuzz/`).
 
 ## The reference backend
 Light, deterministic and honest; whole numbers throughout, so the same sound gives the same answer
 on every machine and `clippy::float_arithmetic` holds even here.
 
+0. Sound at 8, 44.1 or 48 kHz is brought to 16 kHz by a rational resampler in whole numbers: 32
+   taps of a Hann-windowed sinc cut at 46 % of the lower rate, the weights of each fractional
+   position worked out once (sine by Bhaskara I, π as 355/113) and scaled to add up to exactly
+   one. Turns are put back on the clip's own samples (start rounded down, end up).
 1. Pre-emphasis, 16 ms frames every 10 ms, Hann window; band powers from 125 Hz to 4 kHz in 20
    mel-like bands by a discrete Fourier transform over sine tables from Bhaskara I's whole-number
    approximation; base-2 logs; cepstral coefficients 1 to 12.
@@ -143,10 +157,23 @@ on every machine and `clippy::float_arithmetic` holds even here.
 6. Voiceprints: the mean embedding of an enrollment clip; a turn is matched to the most alike
    enrolled voice of this backend when the cosine reaches the threshold.
 
-Limits, stated openly: one speaker per sample (overlapped speech goes to one of them); speaker
-changes are placed at window edges, so within about a quarter of a second; thresholds were chosen
-on synthesized voices, which are far easier than people in a room; 16 kHz only. The numbers in the
-README are on synthesized dialogues and say nothing about real recordings.
+Limits, stated openly: one speaker per sample (overlapped speech goes to one of them; the
+representation, the resolver and DER all handle overlap, the reference backend does not find
+it); speaker changes are placed at window edges, so within about a quarter of a second;
+thresholds were chosen on synthesized voices, which are far easier than people in a room; 8, 16,
+44.1 and 48 kHz only. The numbers in the README are on synthesized dialogues and say nothing
+about real recordings.
+
+## A model backend
+Kantha ships no model and fakes none. A model plugs in two ways, neither touching the hub: a Rust
+`Backend` in a sidecar binary of its own, or a program of its own in any language behind
+`ExternalBackend` (`kantha-sidecar --backend external --program …`), which speaks a small line
+protocol: a header line and the clip's samples in, turns (overlapping when the model hears
+overlap), per-speaker embeddings and `done` out (`docs/external-backend.md`). The sidecar checks
+every line, numbers the program's speaker names per session, and matches embeddings to enrolled
+voices of the same model by cosine similarity. A program that misbehaves fails its job, not the
+sidecar, and is started again. `kantha-external-example` is a skeleton to copy, and drives the
+tests.
 
 ## Rules for the code
 The code standard is Shruti's (see `CONTRIBUTING.md`): no `unsafe`, no panics, unchecked indexing,

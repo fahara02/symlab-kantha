@@ -7,9 +7,11 @@ members = [
     "crates/kantha-sidecar",
     "xtask",
 ]
+# Fuzz targets build with nightly and cargo-fuzz, in a workspace of their own.
+exclude = ["fuzz"]
 
 [workspace.package]
-version = "0.1.0-rc.1"
+version = "1.0.0"
 edition = "2024"
 rust-version = "1.85"
 license = "MIT"
