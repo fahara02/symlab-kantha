@@ -1,0 +1,26 @@
+[package]
+name = "kantha-client"
+description = "The Diarizer trait and a supervised Kantha sidecar behind it: spawned, health-checked, restarted with backoff, crash-isolated, with a bounded queue and a deadline on every call, so a caller never blocks past its budget and gets a typed answer, \"unavailable\" included."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+readme = "README.md"
+publish = true
+
+[features]
+# The contract suite (`contract::check`) any Diarizer can run in its tests.
+contract = []
+
+[dependencies]
+kantha-core = { path = "../kantha-core", version = "0.1.0-rc.1" }
+kantha-proto = { path = "../kantha-proto", version = "0.1.0-rc.1" }
+
+[dev-dependencies]
+kantha-client = { path = ".", features = ["contract"] }
+
+[lints]
+workspace = true

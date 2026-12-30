@@ -1,0 +1,15 @@
+[package]
+name = "kantha-core"
+description = "Kantha's pure core: speaker turns, the merging of diarization from recognisers, voiceprints and host labels onto a dictation's parts with fixed precedence, stable speaker numbers, and the diarization error rate. No input, output, clock or dependency."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+readme = "README.md"
+publish = true
+
+[lints]
+workspace = true

@@ -1,0 +1,35 @@
+# cargo-deny: what the dependency tree may hold. Kantha's crates depend on nothing outside the
+# standard library and each other; a new dependency needs a reason in CONTRIBUTING.md, a licence
+# below and a fixed version. `cargo deny check` runs in CI (.github/workflows/supply-chain.yml).
+
+[graph]
+all-features = false
+
+[advisories]
+yanked = "deny"
+ignore = []
+
+[licenses]
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "ISC",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "Unicode-3.0",
+    "Zlib",
+]
+confidence-threshold = 0.9
+
+[bans]
+multiple-versions = "deny"
+wildcards = "deny"
+# Path dependencies between the workspace's own crates carry versions, so they are not wildcards.
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

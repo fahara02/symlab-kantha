@@ -1,0 +1,55 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/kantha-core",
+    "crates/kantha-proto",
+    "crates/kantha-client",
+    "crates/kantha-sidecar",
+    "xtask",
+]
+
+[workspace.package]
+version = "0.1.0-rc.1"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT"
+repository = "https://github.com/fahara02/symlab-kantha"
+keywords = ["diarization", "speaker", "speech", "voiceprint"]
+categories = ["multimedia::audio"]
+
+# The reference backend's signal work is whole-number arithmetic in loops; without optimisation
+# the tests that run it on minutes of synthesized sound take far longer than they need to.
+[profile.dev.package.kantha-sidecar]
+opt-level = 2
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+missing_docs = "warn"
+unused_must_use = "deny"
+unused_results = "warn"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+unreachable = "deny"
+indexing_slicing = "deny"
+arithmetic_side_effects = "deny"
+as_conversions = "deny"
+float_arithmetic = "deny"
+wildcard_enum_match_arm = "deny"
+let_underscore_must_use = "deny"
+too_many_lines = "deny"
+cognitive_complexity = "deny"
+too_many_arguments = "deny"
+excessive_nesting = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+dbg_macro = "deny"

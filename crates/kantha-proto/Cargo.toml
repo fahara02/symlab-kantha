@@ -1,0 +1,18 @@
+[package]
+name = "kantha-proto"
+description = "The versioned, length-prefixed binary protocol between a Kantha hub and its sidecar over stdio: health and ready, request ids, budgets and load shedding, with a checksum on every message."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+readme = "README.md"
+publish = true
+
+[dependencies]
+kantha-core = { path = "../kantha-core", version = "0.1.0-rc.1" }
+
+[lints]
+workspace = true

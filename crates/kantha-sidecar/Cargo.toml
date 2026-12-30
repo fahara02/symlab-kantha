@@ -1,0 +1,22 @@
+[package]
+name = "kantha-sidecar"
+description = "Kantha's reference sidecar: speaks kantha-proto on stdio and hosts a diarization backend behind a trait. The reference backend is deterministic whole-number signal work: energy voice detection, cepstral voice statistics, agglomerative clustering, and voiceprint enrollment and verification by cosine similarity."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+keywords.workspace = true
+categories.workspace = true
+readme = "README.md"
+publish = true
+
+[dependencies]
+kantha-core = { path = "../kantha-core", version = "0.1.0-rc.1" }
+kantha-proto = { path = "../kantha-proto", version = "0.1.0-rc.1" }
+
+[dev-dependencies]
+kantha-client = { path = "../kantha-client", features = ["contract"] }
+
+[lints]
+workspace = true
