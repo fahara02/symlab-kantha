@@ -176,12 +176,17 @@ mod tests {
 
     // covers: REQ-KANTHA-052
     #[test]
-    fn every_line_is_checked_and_an_answer_ends_at_done_or_failed() {
+    fn the_start_line_names_the_model() {
         let started = hello("ready segmenter 3 16000 1").unwrap();
         assert_eq!((started.name.as_str(), started.version), ("segmenter", 3));
         assert!(started.enrolls);
         assert_eq!(hello("ready segmenter 3 16000 2"), None);
         assert_eq!(hello("ready two words 3 16000 1"), None);
+    }
+
+    // covers: REQ-KANTHA-052
+    #[test]
+    fn an_answer_ends_at_done_or_failed() {
         let mut answer = Answer::default();
         assert_eq!(answer.take("turn 0 16000 A 900"), Ok(Step::More));
         assert_eq!(answer.take("turn 8000 24000 B 700"), Ok(Step::More));
@@ -189,7 +194,18 @@ mod tests {
         assert_eq!(answer.take("done"), Ok(Step::Done));
         assert_eq!(answer.turns.len(), 2);
         assert_eq!(answer.embeddings[&Label::new("A").unwrap()], vec![3, -4, 5]);
-        for bad in [
+        assert_eq!(
+            answer.take("failed too-little-speech"),
+            Ok(Step::Failed(BackendFailure::TooLittleSpeech))
+        );
+    }
+
+    // covers: REQ-KANTHA-052
+    #[test]
+    fn every_line_that_cannot_be_read_is_an_error() {
+        let mut answer = Answer::default();
+        let long = format!("voiceprint {}", "1 ".repeat(VOICEPRINT_VALUES_MAX + 1));
+        let bad = [
             "turn 0 16000 A 1001",
             "turn 0 16000 two words 5",
             "turn -1 16000 A 5",
@@ -199,14 +215,10 @@ mod tests {
             "failed tired",
             "hello",
             "",
-        ] {
-            assert_eq!(answer.take(bad), Err(BackendFailure::Error), "{bad}");
+            long.as_str(),
+        ];
+        for line in bad {
+            assert_eq!(answer.take(line), Err(BackendFailure::Error), "{line}");
         }
-        assert_eq!(
-            answer.take("failed too-little-speech"),
-            Ok(Step::Failed(BackendFailure::TooLittleSpeech))
-        );
-        let long = format!("voiceprint {}", "1 ".repeat(VOICEPRINT_VALUES_MAX + 1));
-        assert_eq!(answer.take(&long), Err(BackendFailure::Error));
     }
 }

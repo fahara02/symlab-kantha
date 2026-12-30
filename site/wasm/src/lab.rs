@@ -238,9 +238,7 @@ impl Desk {
     #[must_use]
     pub fn new(join_gap: u64) -> Desk {
         Desk {
-            resolver: Resolver::new(MergeSettings {
-                join_gap_samples: join_gap,
-            }),
+            resolver: Resolver::new(MergeSettings::default().with_join_gap_samples(join_gap)),
         }
     }
 
@@ -262,12 +260,11 @@ impl Desk {
             .iter()
             .map(voice_match)
             .collect::<Result<Vec<_>, _>>()?;
-        let call = Evidence {
-            parts: &parts,
-            provider: &provider,
-            clusters: &clusters,
-            matches: &matches,
-        };
+        let call = Evidence::new()
+            .with_parts(&parts)
+            .with_provider(&provider)
+            .with_clusters(&clusters)
+            .with_matches(&matches);
         let resolution = self
             .resolver
             .resolve(&call)
@@ -396,10 +393,7 @@ pub fn score(
             })
             .collect()
     };
-    let settings = DerSettings {
-        collar_samples: collar,
-        skip_overlap: false,
-    };
+    let settings = DerSettings::default().with_collar_samples(collar);
     let scored = der(&segments(reference)?, &segments(hypothesis)?, settings)
         .map_err(|problem| format!("der: {problem:?}"))?;
     let mapping = scored

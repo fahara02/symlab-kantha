@@ -296,6 +296,11 @@ mod tests {
                 .unwrap();
             assert!(worst < 300, "{rate}: off by {worst}");
         }
+    }
+
+    // covers: REQ-KANTHA-050
+    #[test]
+    fn what_is_above_sixteen_kilohertz_s_half_is_dropped_and_other_rates_are_not_taken() {
         for rate in [44_100, 48_000] {
             let above = Resampler::new(rate)
                 .unwrap()

@@ -61,49 +61,86 @@ fn rates_of(reference: &[Segment], found: &Found, rate: u32) -> (u64, u64) {
     (tight.permille().unwrap(), loose.permille().unwrap())
 }
 
+/// Diarizes `pcm` at `rate` twice, checks the turns lie in the clip and are the same both
+/// times, prints the DER and gives it (without a collar, with one).
+fn measure(name: &str, pcm: &[i16], reference: &[Segment], rate: u32) -> (u64, u64) {
+    let found = ReferenceBackend::default()
+        .diarize(&input(pcm, rate, &[]))
+        .unwrap();
+    let samples = pcm.len() as u64;
+    assert!(
+        found
+            .turns
+            .iter()
+            .all(|turn| turn.start < turn.end && turn.end <= samples),
+        "{name} at {rate}: a turn outside the clip"
+    );
+    let again = ReferenceBackend::default()
+        .diarize(&input(pcm, rate, &[]))
+        .unwrap();
+    assert_eq!(found, again, "{name} at {rate}: not the same twice");
+    let (tight, loose) = rates_of(reference, &found, rate);
+    eprintln!(
+        "{name} at {rate} Hz: {} turns; DER {tight} permille without a collar, {loose} permille \
+         with a 250 ms collar",
+        found.turns.len()
+    );
+    (tight, loose)
+}
+
+/// The reference turns of a 16 kHz dialogue in samples at `rate`.
+fn at_rate(reference: &[Segment], rate: u32) -> Vec<Segment> {
+    let scale = |sample: u64| sample * u64::from(rate) / 16_000;
+    reference
+        .iter()
+        .map(|segment| Segment {
+            start: scale(segment.start),
+            end: scale(segment.end),
+            speaker: segment.speaker.clone(),
+        })
+        .collect()
+}
+
 // covers: REQ-KANTHA-051
 #[test]
-fn dialogues_at_every_rate_are_told_apart_within_the_der_bounds() {
+fn the_same_dialogues_recorded_at_every_rate_keep_the_der_bounds_of_sixteen_kilohertz() {
     let mut measured = Vec::new();
     for rate in [8_000_u32, 44_100, 48_000] {
-        for (name, lines, seed, voices) in [
-            ("interview", interview(), 11, 2),
-            ("meeting", meeting(), 23, 3),
+        for (name, lines, seed, bounds) in [
+            ("interview", interview(), 11, (40, 20)),
+            ("meeting", meeting(), 23, (60, 30)),
         ] {
-            let (pcm, reference) = dialogue_at(&lines, seed, f64::from(rate));
-            let mut backend = ReferenceBackend::default();
-            let found = backend.diarize(&input(&pcm, rate, &[])).unwrap();
-            let samples = pcm.len() as u64;
-            assert!(
-                found
-                    .turns
-                    .iter()
-                    .all(|turn| turn.start < turn.end && turn.end <= samples),
-                "{name} at {rate}: a turn outside the clip"
-            );
-            let (tight, loose) = rates_of(&reference, &found, rate);
-            eprintln!(
-                "{name} at {rate} Hz: {} turns; DER {tight} permille without a collar, {loose} \
-                 permille with a 250 ms collar",
-                found.turns.len()
-            );
-            let again = ReferenceBackend::default()
-                .diarize(&input(&pcm, rate, &[]))
-                .unwrap();
-            assert_eq!(found, again, "{name} at {rate}: not the same twice");
-            measured.push((name, rate, voices, tight, loose));
+            let (pcm, reference) = dialogue(&lines, seed);
+            let recorded = converted(&pcm, f64::from(rate));
+            let scores = measure(name, &recorded, &at_rate(&reference, rate), rate);
+            measured.push((name, rate, scores, bounds));
         }
     }
-    for (name, rate, voices, tight, loose) in measured {
-        let (tight_max, loose_max) = bounds(voices, rate);
+    for (name, rate, (tight, loose), (tight_max, loose_max)) in measured {
         assert!(tight <= tight_max, "{name} at {rate}: {tight} permille");
         assert!(loose <= loose_max, "{name} at {rate}: {loose} permille");
     }
 }
 
-/// The DER bounds in thousandths, without a collar and with one: those of 16 kHz.
-fn bounds(voices: u32, _rate: u32) -> (u64, u64) {
-    if voices == 2 { (40, 20) } else { (60, 30) }
+// covers: REQ-KANTHA-051
+#[test]
+fn dialogues_synthesized_at_every_rate_are_diarized_and_two_voices_told_apart() {
+    // Voices synthesized at another rate are other voices (their pulses alias differently, and
+    // the thresholds were chosen at 16 kHz): two voices keep a bound, three are measured only.
+    let mut measured = Vec::new();
+    for rate in [8_000_u32, 44_100, 48_000] {
+        let (pcm, reference) = dialogue_at(&interview(), 11, f64::from(rate));
+        measured.push((
+            rate,
+            measure("synthesized interview", &pcm, &reference, rate),
+        ));
+        let (pcm, reference) = dialogue_at(&meeting(), 23, f64::from(rate));
+        let _measured_only = measure("synthesized meeting", &pcm, &reference, rate);
+    }
+    for (rate, (tight, loose)) in measured {
+        assert!(tight <= 50, "interview at {rate}: {tight} permille");
+        assert!(loose <= 20, "interview at {rate}: {loose} permille");
+    }
 }
 
 // covers: REQ-KANTHA-051

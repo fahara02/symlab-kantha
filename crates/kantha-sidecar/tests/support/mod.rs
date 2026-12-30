@@ -270,7 +270,7 @@ pub fn converted(pcm: &[i16], rate: f64) -> Vec<i16> {
             let first = (at - half).ceil().max(0.0) as usize;
             let last = ((at + half).floor() as usize).min(pcm.len() - 1);
             let mut sum = 0.0;
-            for input in first..=last {
+            for (input, sample) in pcm.iter().enumerate().take(last + 1).skip(first) {
                 let distance = at - input as f64;
                 let x = 2.0 * cutoff * distance;
                 let sinc = if x == 0.0 {
@@ -279,7 +279,7 @@ pub fn converted(pcm: &[i16], rate: f64) -> Vec<i16> {
                     (PI * x).sin() / (PI * x)
                 };
                 let window = 0.5 + 0.5 * (PI * distance / half).cos();
-                sum += f64::from(pcm[input]) * 2.0 * cutoff * sinc * window;
+                sum += f64::from(*sample) * 2.0 * cutoff * sinc * window;
             }
             sum.round().clamp(-32768.0, 32767.0) as i16
         })

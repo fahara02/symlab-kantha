@@ -88,9 +88,14 @@ moving formant resonators, with known turns (`crates/kantha-sidecar/tests`). Mea
 | Interview: 2 voices, 10 turns, 28 s, some turns with no pause between | 8 ‰ | 0 ‰ |
 | Meeting: 3 voices, 10 turns, 27 s | 23 ‰ | 1 ‰ |
 | The interview in two parts, through `kantha-client` and `kantha-core` | — | 0 ‰ |
+| Both, recorded (converted) at 8, 44.1 and 48 kHz | 8 ‰ and 23 ‰ | 0 ‰ and 1 ‰ |
+| Synthesized natively at 8, 44.1, 48 kHz: the interview | 41, 9, 10 ‰ | 11, 0, 0 ‰ |
+| Synthesized natively at 8, 44.1, 48 kHz: the meeting | 207, 123, 55 ‰ | 199, 99, 34 ‰ |
 
 An enrolled voice was matched on all of its 12.8 s in the interview, and on 0.12 s of the other
-voice. The tests hold the backend to looser bounds than these (20 ‰ and 40 ‰ for two voices,
+voice, also when it was enrolled at another rate. Voices synthesized natively at another rate are
+other voices to thresholds chosen at 16 kHz; three of them are hard for the reference backend
+there (`crates/kantha-sidecar/tests/rates.rs`). The tests hold the backend to looser bounds than these (20 ‰ and 40 ‰ for two voices,
 30 ‰ and 60 ‰ for three). **Synthesized voices are far easier than people in a room. These numbers
 say nothing about real recordings.** A model backend in the sidecar is the way to real-world
 accuracy (see "Deferred" in [CHANGELOG.md](CHANGELOG.md)).
